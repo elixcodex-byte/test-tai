@@ -84,12 +84,14 @@ async function verifyAdminSession(token: string) {
     if (payload.iss !== "tai-documents" || payload.aud !== "tai-admin" ||
         !Number.isInteger(payload.exp) || payload.exp <= now ||
         !Number.isInteger(payload.iat) || payload.iat > now + 60) return false;
-    return await crypto.subtle.verify(
+    // Recalcular y comparar la firma en formato base64url evita diferencias
+    // de interpretación de BufferSource entre runtimes de Edge.
+    const expectedSignature = new Uint8Array(await crypto.subtle.sign(
       "HMAC",
       await getSessionSigningKey(),
-      base64UrlDecode(parts[2]),
       encoder.encode(parts[0] + "." + parts[1]),
-    );
+    ));
+    return safeEqual(base64UrlEncode(expectedSignature), parts[2]);
   } catch (_) {
     return false;
   }
