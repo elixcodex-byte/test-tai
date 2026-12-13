@@ -1235,7 +1235,17 @@
      */
     function startQuizFromSetup() {
       if (state.selectionMode === 'sections' && state.selectedTopics.size === 0) {
-        document.getElementById('setup-alert').classList.remove('hidden');
+        const alertBox = document.getElementById('setup-alert');
+        alertBox.textContent = 'Selecciona al menos un apartado para comenzar.';
+        alertBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+      if (QUESTION_BANK.length === 0) {
+        const alertBox = document.getElementById('setup-alert');
+        alertBox.textContent = 'Este tema todavía no tiene preguntas cargadas. Podrás empezar cuando incorporemos sus apuntes y preguntas.';
+        alertBox.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';
+        alertBox.classList.remove('hidden');
         return;
       }
 
