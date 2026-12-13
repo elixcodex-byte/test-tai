@@ -898,7 +898,7 @@
           const opts = (optsById[q.id] || []).slice().sort((a,b) => a.orden-b.orden);
           return {
             id: 'q-' + q.id, _dbId: q.id, apartadoDbId: q.apartado_id, subtopic: ap.codigo,
-            subtopicName: ap.nombre, question: q.enunciado, options: opts.map(o => o.texto),
+            subtopicName: ap.nombre, themeId: theme.id, blockId: block.id, question: q.enunciado, options: opts.map(o => o.texto),
             optionIds: opts.map(o => o.id), correctIndex: opts.findIndex(o => o.es_correcta),
             explanation: q.explicacion, createdAt: q.creada_en,
             themeLabel: 'Bloque ' + block.orden + ' · Tema ' + theme.numero + ' · ' + theme.nombre,
@@ -931,6 +931,8 @@
       state.shuffleOptions = document.getElementById('opt-shuffle-opt').checked;
       state.shuffleQuestions = true;
       state.useTimer = document.getElementById('opt-timer').checked;
+      ACTIVE_THEME_IDS = [...new Set(latestQuestionsPool.map(q => q.themeId))];
+      TEMA_ID = ACTIVE_THEME_IDS.length === 1 ? ACTIVE_THEME_IDS[0] : null;
       launchQuizSession(shuffleArray(latestQuestionsPool), document.getElementById('latest-mode').value);
     }
 
