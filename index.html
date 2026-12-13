@@ -149,6 +149,16 @@
         </div>
       </div>
 
+      <div class="bg-gradient-to-r from-indigo-50 to-white rounded-2xl border border-indigo-100 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/><path d="M16 3h5v5"/></svg>
+          </div>
+          <div><h2 class="font-bold text-slate-900">Últimas preguntas añadidas</h2><p class="text-sm text-slate-600 mt-1">Consulta las incorporaciones más recientes o practica solo con ellas, sin cambiar tus tests habituales.</p></div>
+        </div>
+        <button type="button" onclick="openLatestQuestionsView()" class="shrink-0 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">Ver novedades</button>
+      </div>
+
       <!-- Configuration Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
@@ -327,6 +337,25 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section id="view-latest" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100 mb-2">Novedades del banco</span><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Últimas preguntas añadidas</h1><p class="text-sm text-slate-500 mt-1">Ordenadas por la fecha en que se incorporaron a la plataforma.</p></div>
+          <button type="button" onclick="resetToSetup()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition shrink-0">&larr; Volver al inicio</button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
+          <label class="block text-xs font-semibold text-slate-600">Cantidad<select id="latest-count" onchange="loadLatestQuestionsView()" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"><option value="10">Últimas 10</option><option value="20" selected>Últimas 20</option><option value="50">Últimas 50</option><option value="100">Últimas 100</option><option value="all">Todas</option></select></label>
+          <label class="block text-xs font-semibold text-slate-600">Filtrar por bloque<select id="latest-block" onchange="updateLatestThemeFilter(); loadLatestQuestionsView()" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"><option value="all">Todos los bloques</option></select></label>
+          <label class="block text-xs font-semibold text-slate-600">Filtrar por tema<select id="latest-theme" onchange="loadLatestQuestionsView()" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"><option value="all">Todos los temas</option></select></label>
+        </div>
+        <div class="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <p id="latest-summary" class="text-sm text-slate-500">Cargando preguntas recientes...</p>
+          <div class="flex flex-wrap gap-2"><label class="text-xs text-slate-600 flex items-center gap-2">Modo<select id="latest-mode" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"><option value="study">Estudio</option><option value="exam" selected>Examen</option></select></label><button type="button" id="latest-practice-btn" onclick="startLatestQuestionsQuiz()" disabled class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white text-sm font-bold transition">Practicar estas preguntas</button></div>
+        </div>
+      </div>
+      <div id="latest-questions-list" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-3"><div class="p-6 text-center text-sm text-slate-500">Cargando...</div></div>
     </section>
 
     <!-- ==================== VIEW DOCUMENTS: PRIVATE PDF LIBRARY ==================== -->
@@ -785,6 +814,127 @@
     let THEME_LOAD_TOKEN = 0;
     let DOCUMENT_ADMIN_TOKEN = '';
     let ACTIVE_THEME_IDS = [];
+    let latestQuestionsPool = [];
+
+    function openLatestQuestionsView() {
+      closeMobileMenu();
+      ['view-setup','view-quiz','view-results','view-errors','view-documents'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('view-latest').classList.remove('hidden');
+      document.getElementById('btn-home-nav').classList.remove('hidden');
+      document.getElementById('btn-documents-nav').classList.add('hidden');
+      const blockSelect = document.getElementById('latest-block');
+      if (blockSelect.options.length === 1) BLOCKS.forEach(b => {
+        const option = document.createElement('option');
+        option.value = String(b.id); option.textContent = 'Bloque ' + b.orden + ' · ' + b.nombre;
+        blockSelect.appendChild(option);
+      });
+      updateLatestThemeFilter();
+      loadLatestQuestionsView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateLatestThemeFilter() {
+      const blockValue = document.getElementById('latest-block').value;
+      const themeSelect = document.getElementById('latest-theme');
+      const current = themeSelect.value;
+      const filtered = blockValue === 'all' ? THEMES : THEMES.filter(t => String(t.bloque_id) === blockValue);
+      themeSelect.innerHTML = '<option value="all">Todos los temas</option>';
+      filtered.forEach(t => {
+        const option = document.createElement('option');
+        option.value = String(t.id); option.textContent = 'Tema ' + t.numero + ' · ' + t.nombre;
+        themeSelect.appendChild(option);
+      });
+      if ([...themeSelect.options].some(o => o.value === current)) themeSelect.value = current;
+    }
+
+    async function loadLatestQuestionsView() {
+      const list = document.getElementById('latest-questions-list');
+      const summary = document.getElementById('latest-summary');
+      const practiceBtn = document.getElementById('latest-practice-btn');
+      list.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">Consultando las últimas incorporaciones...</div>';
+      practiceBtn.disabled = true; latestQuestionsPool = [];
+      try {
+        const results = await Promise.all([
+          sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,creada_en').eq('activa', true).order('creada_en', { ascending: false }).order('id', { ascending: false }).limit(1000),
+          sb.from('apartados').select('id,codigo,nombre,tema_id')
+        ]);
+        if (results[0].error) throw results[0].error;
+        if (results[1].error) throw results[1].error;
+        const qRows = results[0].data || [], apRows = results[1].data || [];
+        const apById = Object.fromEntries(apRows.map(a => [a.id, a]));
+        const themeById = Object.fromEntries(THEMES.map(t => [t.id, t]));
+        const blockById = Object.fromEntries(BLOCKS.map(b => [b.id, b]));
+        const blockFilter = document.getElementById('latest-block').value;
+        const themeFilter = document.getElementById('latest-theme').value;
+        let filtered = qRows.filter(q => {
+          const ap = apById[q.apartado_id], theme = ap ? themeById[ap.tema_id] : null;
+          if (!theme) return false;
+          if (themeFilter !== 'all' && String(theme.id) !== themeFilter) return false;
+          if (blockFilter !== 'all' && String(theme.bloque_id) !== blockFilter) return false;
+          return true;
+        });
+        const requested = document.getElementById('latest-count').value;
+        if (requested !== 'all') filtered = filtered.slice(0, Number(requested));
+        if (!filtered.length) {
+          summary.textContent = 'No hay preguntas disponibles con estos filtros.';
+          list.innerHTML = '<div class="p-8 text-center text-sm text-slate-500">Todavía no hay preguntas para mostrar con esta selección.</div>';
+          return;
+        }
+        const ids = filtered.map(q => q.id);
+        const results2 = await Promise.all([
+          sb.from('opciones').select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id', ids).order('orden'),
+          sb.from('pregunta_fuentes').select('pregunta_id,fuentes_preguntas(titulo,nombre_archivo)').in('pregunta_id', ids)
+        ]);
+        if (results2[0].error) throw results2[0].error;
+        const optsById = {};
+        (results2[0].data || []).forEach(o => (optsById[o.pregunta_id] = optsById[o.pregunta_id] || []).push(o));
+        const sourceById = {};
+        if (!results2[1].error) (results2[1].data || []).forEach(s => {
+          const src = Array.isArray(s.fuentes_preguntas) ? s.fuentes_preguntas[0] : s.fuentes_preguntas;
+          if (src) sourceById[s.pregunta_id] = src.titulo || src.nombre_archivo || 'Documento de apuntes';
+        });
+        latestQuestionsPool = filtered.map(q => {
+          const ap = apById[q.apartado_id], theme = themeById[ap.tema_id], block = blockById[theme.bloque_id];
+          const opts = (optsById[q.id] || []).slice().sort((a,b) => a.orden-b.orden);
+          return {
+            id: 'q-' + q.id, _dbId: q.id, apartadoDbId: q.apartado_id, subtopic: ap.codigo,
+            subtopicName: ap.nombre, themeId: theme.id, blockId: block.id, question: q.enunciado, options: opts.map(o => o.texto),
+            optionIds: opts.map(o => o.id), correctIndex: opts.findIndex(o => o.es_correcta),
+            explanation: q.explicacion, createdAt: q.creada_en,
+            themeLabel: 'Bloque ' + block.orden + ' · Tema ' + theme.numero + ' · ' + theme.nombre,
+            sourceLabel: sourceById[q.id] || ''
+          };
+        }).filter(q => q.options.length === 4 && q.correctIndex >= 0);
+        summary.textContent = 'Mostrando ' + latestQuestionsPool.length + ' preguntas válidas, de más recientes a más antiguas.';
+        list.innerHTML = '';
+        latestQuestionsPool.forEach((q, index) => {
+          const card = document.createElement('article');
+          card.className = 'rounded-xl border border-slate-200 p-4 sm:p-5 space-y-2';
+          const meta = document.createElement('div'); meta.className = 'flex flex-wrap items-center justify-between gap-2 text-xs';
+          const topic = document.createElement('span'); topic.className = 'font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-md'; topic.textContent = q.themeLabel + ' · ' + q.subtopicName;
+          const date = document.createElement('span'); date.className = 'text-slate-500'; date.textContent = q.createdAt ? new Date(q.createdAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : 'Fecha no disponible';
+          meta.append(topic, date);
+          const title = document.createElement('p'); title.className = 'text-sm font-semibold text-slate-900 leading-relaxed'; title.textContent = (index + 1) + '. ' + q.question;
+          card.append(meta, title);
+          if (q.sourceLabel) { const source = document.createElement('p'); source.className = 'text-xs text-slate-500'; source.textContent = 'Fuente: ' + q.sourceLabel; card.appendChild(source); }
+          list.appendChild(card);
+        });
+        practiceBtn.disabled = latestQuestionsPool.length === 0;
+      } catch (e) {
+        console.error(e); summary.textContent = 'No se pudieron cargar las novedades.';
+        list.innerHTML = '<div class="p-6 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700">Error al consultar las últimas preguntas: ' + String(e.message || e) + '</div>';
+      }
+    }
+
+    function startLatestQuestionsQuiz() {
+      if (!latestQuestionsPool.length) return;
+      state.shuffleOptions = document.getElementById('opt-shuffle-opt').checked;
+      state.shuffleQuestions = true;
+      state.useTimer = document.getElementById('opt-timer').checked;
+      ACTIVE_THEME_IDS = [...new Set(latestQuestionsPool.map(q => q.themeId))];
+      TEMA_ID = ACTIVE_THEME_IDS.length === 1 ? ACTIVE_THEME_IDS[0] : null;
+      launchQuizSession(shuffleArray(latestQuestionsPool), document.getElementById('latest-mode').value);
+    }
 
     async function loadSyllabusFromSupabase() {
       const [blockResult, themeResult] = await Promise.all([
@@ -1954,6 +2104,7 @@
       // Switch views
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
+      document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       document.getElementById('btn-documents-nav').classList.add('hidden');
@@ -2348,6 +2499,7 @@
       document.getElementById('view-results').classList.add('hidden');
       document.getElementById('view-errors').classList.add('hidden');
       document.getElementById('view-documents').classList.add('hidden');
+      document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
       document.getElementById('btn-documents-nav').classList.remove('hidden');
       refreshErrorsBadge();
