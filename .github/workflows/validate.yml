@@ -29,9 +29,9 @@ jobs:
               pass
 
           Validator().feed(source)
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", source, flags=re.S | re.I)
+          scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", source, flags=re.S | re.I)
           inline_scripts = [script for script in scripts if script.strip()]
-          Path("/tmp/tai-inline.js").write_text("\\n".join(inline_scripts), encoding="utf-8")
+          Path("/tmp/tai-inline.js").write_text("\n".join(inline_scripts), encoding="utf-8")
           print(f"HTML parsed; found {len(inline_scripts)} inline script blocks.")
           PY
           node --check /tmp/tai-inline.js
