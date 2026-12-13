@@ -44,7 +44,7 @@ Se ha preparado en Supabase un repositorio documental independiente del banco de
 Los originales permanecen privados. No se han concedido permisos de lectura ni escritura a `anon` o `authenticated` en estas tablas, ni se han creado políticas públicas para el bucket. No introducir claves secretas en el frontend ni convertir el bucket en público.
 
 ### Cómo trabajarán ChatGPT y Claude
-Los dos asistentes pueden consultar el mismo texto extraído a través de sus respectivas conexiones/herramientas de Supabase, siempre que el usuario autorice la conexión al proyecto. El acceso a las tablas no equivale a acceso automático al archivo binario privado: para analizar visualmente tablas, gráficos, capturas o esquemas del PDF original habrá que facilitar el archivo original al asistente que vaya a revisarlo.
+Los dos asistentes pueden consultar el mismo texto extraído a través de sus respectivas conexiones/herramientas de Supabase, siempre que el usuario autorice la conexión al proyecto. Para Claude se puede utilizar el servidor MCP oficial de Supabase en modo de solo lectura y limitado a este proyecto; se han concedido permisos SELECT al rol técnico `supabase_read_only_user` únicamente sobre el catálogo y las tablas documentales/fuentes necesarias. El acceso a las tablas no equivale a acceso automático al archivo binario privado: para analizar visualmente tablas, gráficos, capturas o esquemas del PDF original habrá que facilitar el archivo original al asistente que vaya a revisarlo.
 
 Consulta orientativa para recuperar páginas de un tema:
 
@@ -101,7 +101,7 @@ La carga de archivos y la extracción todavía no están automatizadas desde la 
 - Nunca incluir `service_role` en el frontend.
 - El frontend utiliza únicamente la publishable/anon key.
 - Las tablas nuevas de fuentes y alcance de intentos tienen lectura pública mediante RLS; no se han concedido permisos anónimos de escritura a las tablas nuevas.
-- Las tablas del repositorio documental tienen RLS activado y no tienen permisos públicos de acceso.
+- Las tablas del repositorio documental tienen RLS activado y no tienen permisos públicos de acceso. El rol técnico `supabase_read_only_user` dispone únicamente de SELECT en las tablas documentales y de catálogo necesarias para consultas MCP en modo de solo lectura; no tiene permisos de escritura concedidos por esta configuración.
 - La aplicación no tiene autenticación de usuario por decisión de la usuaria. No almacenar secretos ni documentos privados en un repositorio público.
 
 ## Estado de desarrollo
