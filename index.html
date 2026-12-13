@@ -376,9 +376,9 @@
 
         <div id="docs-admin-locked" class="rounded-xl border border-amber-200 bg-amber-50 p-4 sm:p-5 space-y-3">
           <div class="font-bold text-sm text-amber-900">Acceso de administración</div>
-          <p class="text-xs text-amber-800">Introduce la clave privada de subida que configuraremos en Supabase. Se mantendrá solo en esta pestaña y no se guardará en el navegador.</p>
+          <p class="text-xs text-amber-800">Introduce la clave de administración. Si el acceso es correcto, este dispositivo lo recordará durante 30 días para que no tengas que escribirla cada vez.</p>
           <div class="flex flex-col sm:flex-row gap-2">
-            <input id="docs-admin-token" type="password" autocomplete="off" placeholder="Clave privada de documentos" class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+            <input id="docs-admin-token" type="password" autocomplete="off" placeholder="Clave de administración" class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm text-slate-800">
             <button type="button" onclick="connectDocumentsAdmin()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">Conectar</button>
           </div>
           <p id="docs-admin-message" class="text-xs text-amber-800" role="status">La clave todavía no está configurada.</p>
@@ -816,7 +816,33 @@
     let QUESTION_BANK = [];
     let TEMA_ID = null;
     let THEME_LOAD_TOKEN = 0;
-    let DOCUMENT_ADMIN_TOKEN = '';
+    const ADMIN_ACCESS_STORAGE_KEY = 'tai_admin_access_v1';
+    const ADMIN_ACCESS_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+    function restoreAdminAccess() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(ADMIN_ACCESS_STORAGE_KEY) || 'null');
+        if (saved && saved.token && saved.expiresAt > Date.now()) return saved.token;
+        localStorage.removeItem(ADMIN_ACCESS_STORAGE_KEY);
+      } catch (_) {
+        localStorage.removeItem(ADMIN_ACCESS_STORAGE_KEY);
+      }
+      return '';
+    }
+    function rememberAdminAccess(token) {
+      localStorage.setItem(ADMIN_ACCESS_STORAGE_KEY, JSON.stringify({
+        token,
+        expiresAt: Date.now() + ADMIN_ACCESS_MAX_AGE
+      }));
+    }
+    function forgetAdminAccess() {
+      DOCUMENT_ADMIN_TOKEN = '';
+      localStorage.removeItem(ADMIN_ACCESS_STORAGE_KEY);
+      const locked = document.getElementById('docs-admin-locked');
+      const panel = document.getElementById('docs-admin-panel');
+      if (locked) locked.classList.remove('hidden');
+      if (panel) panel.classList.add('hidden');
+    }
+    let DOCUMENT_ADMIN_TOKEN = restoreAdminAccess();
     let ACTIVE_THEME_IDS = [];
     let latestQuestionsPool = [];
 
@@ -1245,7 +1271,10 @@
         body: JSON.stringify(payload)
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || 'Error del servicio documental (' + response.status + ').');
+      if (!response.ok) {
+        if (response.status === 401) forgetAdminAccess();
+        throw new Error(result.error || 'Error del servicio documental (' + response.status + ').');
+      }
       return result;
     }
 
@@ -1261,13 +1290,14 @@
       message.textContent = 'Comprobando acceso...';
       try {
         await callDocumentService({ action: 'list' });
+        rememberAdminAccess(token);
         document.getElementById('docs-admin-locked').classList.add('hidden');
         document.getElementById('docs-admin-panel').classList.remove('hidden');
         populateDocumentThemes();
         await loadDocumentSections();
         await loadDocumentsList();
       } catch (error) {
-        DOCUMENT_ADMIN_TOKEN = '';
+        forgetAdminAccess();
         message.textContent = error.message;
         input.value = '';
       }
