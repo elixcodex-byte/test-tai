@@ -210,7 +210,7 @@ Deno.serve(async (req: Request) => {
         const meaningful = hasMeaningfulText({ texto: text });
         const { error: updateError } = await admin.from("documentos_paginas")
           .update({
-            texto,
+            texto: text,
             metodo_extraccion: meaningful ? "ocr" : "ocr_sin_resultado",
             ocr_confianza: Number.isFinite(confidence) ? Math.max(0, Math.min(100, confidence)) : null,
           }).eq("id", existing.id);
