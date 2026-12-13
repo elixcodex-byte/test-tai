@@ -1,0 +1,37 @@
+name: Validate TAI platform
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check HTML and inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          import re
+          from pathlib import Path
+
+          source = Path("index.html").read_text(encoding="utf-8")
+
+          class Validator(HTMLParser):
+              pass
+
+          Validator().feed(source)
+          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", source, flags=re.S | re.I)
+          inline_scripts = [script for script in scripts if script.strip()]
+          Path("/tmp/tai-inline.js").write_text("\\n".join(inline_scripts), encoding="utf-8")
+          print(f"HTML parsed; found {len(inline_scripts)} inline script blocks.")
+          PY
+          node --check /tmp/tai-inline.js
