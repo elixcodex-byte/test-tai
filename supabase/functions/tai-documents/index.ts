@@ -185,14 +185,61 @@ Deno.serve(async (req: Request) => {
         documentId: document.id,
         totalPages: pages.length,
         pagesWithText: pages.filter(hasMeaningfulText).length,
-        status: pages.every(p => p.texto.trim().length > 0) ? "extraido" : pages.some(p => p.texto.trim().length > 0) ? "parcial" : "requiere_revision",
+        status: pages.every(hasMeaningfulText) ? "extraido" : pages.some(hasMeaningfulText) ? "parcial" : "requiere_revision",
         pagesWithoutText: pages.filter(p => !hasMeaningfulText(p)).map(p => p.numero_pagina),
+      });
+    }
+
+    if (action === "save-ocr") {
+      const documentId = String(body.documentId || "");
+      const pages = Array.isArray(body.pages) ? body.pages : [];
+      if (!documentId || pages.length === 0 || pages.length > 40) return json({ error: "Solicitud OCR no válida." }, 400);
+      const { data: document, error: documentError } = await admin.from("documentos")
+        .select("id").eq("id", documentId).single();
+      if (documentError || !document) return json({ error: "No se encontró el documento." }, 404);
+
+      let saved = 0;
+      for (const item of pages) {
+        const pageNumber = Number(item.pageNumber);
+        const text = String(item.text || "").slice(0, 150000).trim();
+        const confidence = Number(item.confidence);
+        if (!Number.isInteger(pageNumber) || pageNumber < 1) continue;
+        const { data: existing, error: existingError } = await admin.from("documentos_paginas")
+          .select("id,texto").eq("documento_id", documentId).eq("numero_pagina", pageNumber).single();
+        if (existingError || !existing || hasMeaningfulText({ texto: existing.texto || "" })) continue;
+        const meaningful = hasMeaningfulText({ texto: text });
+        const { error: updateError } = await admin.from("documentos_paginas")
+          .update({
+            texto,
+            metodo_extraccion: meaningful ? "ocr" : "ocr_sin_resultado",
+            ocr_confianza: Number.isFinite(confidence) ? Math.max(0, Math.min(100, confidence)) : null,
+          }).eq("id", existing.id);
+        if (updateError) return json({ error: "No se pudo guardar el OCR de la página " + pageNumber + ": " + updateError.message }, 500);
+        saved++;
+      }
+
+      const { data: pageRows, error: pageRowsError } = await admin.from("documentos_paginas")
+        .select("numero_pagina,texto,metodo_extraccion").eq("documento_id", documentId);
+      if (pageRowsError) return json({ error: "Se guardó el OCR, pero no se pudo comprobar el resultado: " + pageRowsError.message }, 500);
+      const usefulPages = (pageRows || []).filter(p => hasMeaningfulText({ texto: p.texto || "" })).length;
+      const totalPages = (pageRows || []).length;
+      const status = usefulPages === totalPages && totalPages > 0 ? "extraido" : usefulPages > 0 ? "parcial" : "requiere_revision";
+      const { error: statusError } = await admin.from("documentos").update({ estado_extraccion: status }).eq("id", documentId);
+      if (statusError) return json({ error: "Se guardó el OCR, pero no se pudo actualizar el estado: " + statusError.message }, 500);
+      return json({
+        success: true,
+        savedPages: saved,
+        pagesWithText: usefulPages,
+        totalPages,
+        status,
+        pagesWithoutText: (pageRows || []).filter(p => !hasMeaningfulText({ texto: p.texto || "" })).map(p => p.numero_pagina),
+        pagesFromOcr: (pageRows || []).filter(p => p.metodo_extraccion === "ocr").map(p => p.numero_pagina),
       });
     }
 
     if (action === "list") {
       const { data, error } = await admin.from("documentos")
-        .select("id,titulo,nombre_archivo,total_paginas,estado_extraccion,creado_en,storage_path,temas(numero,nombre,bloques(orden)),apartados(codigo,nombre),documentos_paginas(numero_pagina,texto)")
+        .select("id,titulo,nombre_archivo,total_paginas,estado_extraccion,creado_en,storage_path,temas(numero,nombre,bloques(orden)),apartados(codigo,nombre),documentos_paginas(numero_pagina,texto,metodo_extraccion,ocr_confianza)")
         .order("creado_en", { ascending: false });
       if (error) return json({ error: error.message }, 500);
       return json({ documents: data || [] });
