@@ -1239,7 +1239,7 @@
           const detail = document.createElement('div');
           detail.className = 'text-xs text-slate-500 mt-1';
           const pageRows = doc.documentos_paginas || [];
-          const pagesWithText = pageRows.filter(page => (page.texto || '').replace(/\\s/g, '').length >= 40).length;
+          const pagesWithText = pageRows.filter(page => (page.texto || '').replace(/\s/g, '').length >= 40).length;
           const missingPages = pageRows.filter(page => !(page.texto || '').trim()).map(page => page.numero_pagina);
           const statusLabels = { extraido: 'Extracción completa', parcial: 'Extracción parcial', requiere_revision: 'Requiere revisión / OCR', pendiente: 'Pendiente', error: 'Error' };
           detail.textContent = theme + ' · ' + (doc.total_paginas || '—') + ' páginas · ' + (statusLabels[doc.estado_extraccion] || doc.estado_extraccion) + (pageRows.length ? ' · texto en ' + pagesWithText + '/' + pageRows.length : '');
