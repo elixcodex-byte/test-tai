@@ -853,7 +853,7 @@
 
     function openLatestQuestionsView() {
       closeMobileMenu();
-      ['view-setup','view-quiz','view-results','view-errors','view-documents'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['view-setup','view-quiz','view-results','view-errors','view-documents','view-question-review'].forEach(id => document.getElementById(id).classList.add('hidden'));
       document.getElementById('view-latest').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       document.getElementById('btn-documents-nav').classList.add('hidden');
@@ -1254,6 +1254,8 @@
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
       document.getElementById('view-errors').classList.add('hidden');
+      document.getElementById('view-latest').classList.add('hidden');
+      document.getElementById('view-question-review').classList.add('hidden');
       document.getElementById('view-documents').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
