@@ -37,7 +37,7 @@ function cleanFileName(name: string) {
 
 function hasMeaningfulText(page: { texto: string }) {
   // Ignore page-number headers and other very short fragments that are not useful study content.
-  return (page.texto || "").replace(/\\s/g, "").length >= 40;
+  return (page.texto || "").replace(/\s/g, "").length >= 40;
 }
 
 async function extractPdfPages(bytes: Uint8Array) {
