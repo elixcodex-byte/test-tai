@@ -897,7 +897,7 @@
           const ap = apById[q.apartado_id], theme = themeById[ap.tema_id], block = blockById[theme.bloque_id];
           const opts = (optsById[q.id] || []).slice().sort((a,b) => a.orden-b.orden);
           return {
-            id: 'q-' + q.id, _dbId: q.id, apartadoDbId: q.apartado_id, subtopic: ap.codigo,
+            id: 'q-' + q.id, _dbId: q.id, apartadoDbId: q.apartado_id, subtopic: ap.nombre,
             subtopicName: ap.nombre, themeId: theme.id, blockId: block.id, question: q.enunciado, options: opts.map(o => o.texto),
             optionIds: opts.map(o => o.id), correctIndex: opts.findIndex(o => o.es_correcta),
             explanation: q.explicacion, createdAt: q.creada_en,
@@ -933,6 +933,11 @@
       state.useTimer = document.getElementById('opt-timer').checked;
       ACTIVE_THEME_IDS = [...new Set(latestQuestionsPool.map(q => q.themeId))];
       TEMA_ID = ACTIVE_THEME_IDS.length === 1 ? ACTIVE_THEME_IDS[0] : null;
+      const selectedThemes = THEMES.filter(t => ACTIVE_THEME_IDS.includes(t.id));
+      const selectedBlocks = [...new Set(selectedThemes.map(t => t.bloque_id))];
+      document.getElementById('header-block-name').textContent = selectedBlocks.length === 1 ? (BLOCKS.find(b => b.id === selectedBlocks[0]) || {}).nombre || 'TAI' : 'Varios bloques';
+      document.getElementById('header-theme-name').textContent = selectedThemes.length === 1 ? 'Tema ' + selectedThemes[0].numero : selectedThemes.length + ' temas';
+      document.getElementById('results-theme-name').textContent = selectedThemes.length === 1 ? 'Tema ' + selectedThemes[0].numero : selectedThemes.length + ' temas';
       launchQuizSession(shuffleArray(latestQuestionsPool), document.getElementById('latest-mode').value);
     }
 
@@ -2501,6 +2506,12 @@
       document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
+      if (CURRENT_THEME) {
+        const currentBlock = BLOCKS.find(b => b.id === CURRENT_THEME.bloque_id);
+        document.getElementById('header-block-name').textContent = currentBlock ? currentBlock.nombre : 'TAI';
+        document.getElementById('header-theme-name').textContent = 'Tema ' + CURRENT_THEME.numero;
+        document.getElementById('results-theme-name').textContent = 'Tema ' + CURRENT_THEME.numero;
+      }
       document.getElementById('btn-documents-nav').classList.remove('hidden');
       refreshErrorsBadge();
       window.scrollTo({ top: 0, behavior: 'smooth' });
