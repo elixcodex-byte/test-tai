@@ -61,6 +61,10 @@
     .option-card:active:not(:disabled) {
       transform: scale(0.995);
     }
+    #theme-selector, #docs-theme-select {
+      min-width: 0;
+      max-width: 100%;
+    }
   </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -808,11 +812,21 @@
       await loadQuestionBankFromSupabase(initialTheme.id);
     }
 
+    function createCompactThemeOption(value, fullLabel) {
+      const option = document.createElement('option');
+      option.value = String(value);
+      option.textContent = fullLabel.length > 58 ? fullLabel.slice(0, 55) + '…' : fullLabel;
+      option.title = fullLabel;
+      return option;
+    }
+
     function renderThemeOptions(selectedId) {
       const blockId = Number(document.getElementById('block-selector').value);
       const options = THEMES.filter(t => t.bloque_id === blockId);
       const select = document.getElementById('theme-selector');
-      select.innerHTML = options.map(t => '<option value="' + t.id + '">Tema ' + t.numero + ' · ' + t.nombre + '</option>').join('');
+      select.replaceChildren(...options.map(t =>
+        createCompactThemeOption(t.id, 'Tema ' + t.numero + ' · ' + t.nombre)
+      ));
       if (selectedId) select.value = String(selectedId);
     }
 
@@ -967,6 +981,7 @@
             updateMultiThemeCount();
           };
           const text = document.createElement('span');
+          text.className = 'min-w-0 break-words';
           text.textContent = 'Tema ' + theme.numero + ' · ' + theme.nombre;
           label.append(checkbox, text);
           group.appendChild(label);
@@ -1109,10 +1124,11 @@
         const blockB = BLOCKS.find(x => x.id === b.bloque_id);
         return (blockA?.orden || 0) - (blockB?.orden || 0) || a.numero - b.numero;
       });
-      select.innerHTML = orderedThemes.map(theme => {
+      select.replaceChildren(...orderedThemes.map(theme => {
         const block = BLOCKS.find(x => x.id === theme.bloque_id);
-        return '<option value="' + theme.id + '">Bloque ' + (block?.orden || '') + ' · Tema ' + theme.numero + ' · ' + theme.nombre + '</option>';
-      }).join('');
+        const label = 'Bloque ' + (block?.orden || '') + ' · Tema ' + theme.numero + ' · ' + theme.nombre;
+        return createCompactThemeOption(theme.id, label);
+      }));
     }
 
     async function loadDocumentSections() {
