@@ -1195,9 +1195,12 @@
           title,
           fileName: file.name
         });
+        const missingPages = processed.pagesWithoutText || [];
         const statusText = processed.status === 'extraido'
-          ? 'Documento guardado: ' + processed.totalPages + ' páginas; texto disponible en ' + processed.pagesWithText + ' páginas.'
-          : 'Documento guardado, pero no se ha detectado texto. Necesitará OCR o revisión manual.';
+          ? 'Documento guardado: extracción completa en las ' + processed.totalPages + ' páginas.'
+          : processed.status === 'parcial'
+            ? 'Documento guardado con extracción parcial: texto en ' + processed.pagesWithText + ' de ' + processed.totalPages + ' páginas. Pendientes de revisar: ' + missingPages.join(', ') + '.'
+            : 'Documento guardado, pero no se ha detectado texto. Necesitará OCR o revisión manual.';
         showDocumentUploadStatus(statusText);
         fileInput.value = '';
         titleInput.value = '';
@@ -1235,11 +1238,18 @@
           title.textContent = doc.titulo || doc.nombre_archivo;
           const detail = document.createElement('div');
           detail.className = 'text-xs text-slate-500 mt-1';
-          detail.textContent = theme + ' · ' + (doc.total_paginas || '—') + ' páginas · ' + doc.estado_extraccion;
+          const pageRows = doc.documentos_paginas || [];
+          const pagesWithText = pageRows.filter(page => (page.texto || '').trim().length > 0).length;
+          const missingPages = pageRows.filter(page => !(page.texto || '').trim()).map(page => page.numero_pagina);
+          const statusLabels = { extraido: 'Extracción completa', parcial: 'Extracción parcial', requiere_revision: 'Requiere revisión / OCR', pendiente: 'Pendiente', error: 'Error' };
+          detail.textContent = theme + ' · ' + (doc.total_paginas || '—') + ' páginas · ' + (statusLabels[doc.estado_extraccion] || doc.estado_extraccion) + (pageRows.length ? ' · texto en ' + pagesWithText + '/' + pageRows.length : '');
+          const review = document.createElement('div');
+          review.className = 'text-xs mt-1 ' + (missingPages.length ? 'text-amber-700' : 'text-emerald-700');
+          review.textContent = missingPages.length ? 'Páginas sin texto detectado: ' + missingPages.join(', ') + '. Necesitan revisión visual u OCR.' : 'Todas las páginas tienen texto extraído.';
           const filename = document.createElement('div');
           filename.className = 'text-xs text-slate-400 mt-1 truncate';
           filename.textContent = doc.nombre_archivo;
-          info.append(title, detail, filename);
+          info.append(title, detail, review, filename);
           const download = document.createElement('button');
           download.type = 'button';
           download.className = 'shrink-0 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
