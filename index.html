@@ -1,0 +1,1897 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test TCP/IP y OSI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              300: '#a5b4fc',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      color-scheme: light;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .option-card {
+      transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .option-card:active:not(:disabled) {
+      transform: scale(0.995);
+    }
+  </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body>
+<div class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="goHomeConfirm()">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shadow-inner font-extrabold text-lg tracking-tight">
+          T7
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm sm:text-base tracking-tight text-white">Oposiciones C1 TAI · Bloque IV</span>
+            <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+              Simulacro Oficial
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 truncate max-w-[230px] sm:max-w-md">
+            Modelo TCP/IP, Referencia OSI de ISO y Protocolos
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Right Actions / Timer -->
+      <div id="header-status" class="flex items-center gap-3">
+        <div id="timer-badge" class="hidden items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-sm font-mono font-semibold text-amber-300">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span id="timer-text">00:00</span>
+        </div>
+        <button id="btn-home-nav" onclick="goHomeConfirm()" class="hidden text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl transition border border-slate-700">
+          Inicio / Configurar
+        </button>
+        <button id="btn-errors-nav" onclick="openErrorsView()" class="relative inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl transition border border-slate-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+          </svg>
+          <span>Errores</span>
+          <span id="errors-nav-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== VIEW 1: SETUP / HOME ==================== -->
+    <section id="view-setup" class="space-y-6">
+      <!-- Hero Banner -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full -mr-20 -mt-20 pointer-events-none opacity-70"></div>
+        <div class="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="space-y-2 max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100">
+              <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+              Banco completo de 63 preguntas · 7 Subtemas oficiales
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Tema 7: El modelo TCP/IP y el modelo OSI de ISO
+            </h1>
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+              Entrena con preguntas de nivel examen oficial basadas íntegramente en los 7 apartados del temario. Elige entre <strong>corrección inmediata</strong> o <strong>simulacro oficial con penalización de 1/3 (-0,333 por fallo)</strong> y repasa únicamente tus preguntas falladas.
+            </p>
+          </div>
+          <div class="flex flex-wrap sm:flex-nowrap gap-3 shrink-0">
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center min-w-[105px]">
+              <div class="text-2xl font-extrabold text-indigo-600" id="total-bank-count">63</div>
+              <div class="text-xs font-medium text-slate-500">Preguntas</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center min-w-[105px]">
+              <div class="text-2xl font-extrabold text-slate-800">7</div>
+              <div class="text-xs font-medium text-slate-500">Subtemas</div>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-center min-w-[105px]">
+              <div class="text-2xl font-extrabold text-amber-700">-1/3</div>
+              <div class="text-xs font-medium text-amber-700">Penalización</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Configuration Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Subtopic Selection (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <div>
+                <h2 class="text-lg font-bold text-slate-900">1. Selecciona los apartados del Tema 7</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Marca uno, varios o todos los subtemas disponibles</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="selectAllTopics(true)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
+                  Seleccionar todos
+                </button>
+                <button type="button" onclick="selectAllTopics(false)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+                  Limpiar
+                </button>
+              </div>
+            </div>
+
+            <!-- Subtopics List -->
+            <div id="subtopics-container" class="mt-4 space-y-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-sm">
+            <span class="text-slate-600 font-medium">Preguntas disponibles en selección:</span>
+            <span id="available-questions-badge" class="px-3 py-1 rounded-full bg-indigo-600 text-white font-bold text-xs">
+              63 preguntas
+            </span>
+          </div>
+        </div>
+
+        <!-- Right Column: Exam Mode & Options (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+          <!-- Mode Selector Card -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">2. Modalidad del Test</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Elige cómo quieres evaluar tus respuestas</p>
+            </div>
+
+            <div class="space-y-3">
+              <!-- Mode: Exam (Penalization 1/3) -->
+              <label id="card-mode-exam" class="block cursor-pointer rounded-xl border-2 border-indigo-600 bg-indigo-50/40 p-4 transition relative">
+                <input type="radio" name="testMode" value="exam" checked onchange="updateModeCards()" class="sr-only" />
+                <div class="flex items-start gap-3">
+                  <div class="mt-0.5 w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center shrink-0 bg-white">
+                    <div id="radio-dot-exam" class="w-2.5 h-2.5 rounded-full bg-indigo-600"></div>
+                  </div>
+                  <div class="flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold text-slate-900 text-sm">Modo Simulacro Examen Oficial</span>
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                        3 fallos = -1 pt
+                      </span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                      Sin pistas hasta finalizar. Permite dejar en blanco (0 pts) y marcar dudosas. <strong>Acierto: +1 | Fallo: -1/3 (-0,333)</strong>. Nota sobre 10.
+                    </p>
+                  </div>
+                </div>
+              </label>
+
+              <!-- Mode: Study (Immediate feedback) -->
+              <label id="card-mode-study" class="block cursor-pointer rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white p-4 transition relative">
+                <input type="radio" name="testMode" value="study" onchange="updateModeCards()" class="sr-only" />
+                <div class="flex items-start gap-3">
+                  <div class="mt-0.5 w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center shrink-0 bg-white">
+                    <div id="radio-dot-study" class="w-2.5 h-2.5 rounded-full bg-transparent"></div>
+                  </div>
+                  <div class="flex-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-bold text-slate-900 text-sm">Modo Estudio (Corrección Inmediata)</span>
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        Feedback al clic
+                      </span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                      Al pulsar una opción se corrige al instante en verde/rojo y muestra la explicación detallada del temario.
+                    </p>
+                  </div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Number of questions & Shuffle Card -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">3. Parámetros de Ejecución</h2>
+            </div>
+
+            <!-- Question count pills -->
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                Número de preguntas
+              </label>
+              <div class="grid grid-cols-4 gap-2" id="count-selector">
+                <button type="button" data-count="15" onclick="setQuestionCount(15)" class="count-btn py-2 px-3 rounded-xl text-sm font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
+                  15
+                </button>
+                <button type="button" data-count="30" onclick="setQuestionCount(30)" class="count-btn py-2 px-3 rounded-xl text-sm font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
+                  30
+                </button>
+                <button type="button" data-count="50" onclick="setQuestionCount(50)" class="count-btn py-2 px-3 rounded-xl text-sm font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">
+                  50
+                </button>
+                <button type="button" data-count="all" onclick="setQuestionCount('all')" class="count-btn py-2 px-3 rounded-xl text-sm font-bold border-2 border-indigo-600 bg-indigo-50 text-indigo-700 transition">
+                  Todas
+                </button>
+              </div>
+            </div>
+
+            <!-- Toggles -->
+            <div class="space-y-3 pt-1">
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-sm font-medium text-slate-700">Mezclar orden de las preguntas</span>
+                <input type="checkbox" id="opt-shuffle-q" checked class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+              </label>
+              <label class="flex items-center justify-between cursor-pointer">
+                <span class="text-sm font-medium text-slate-700">Mezclar orden de respuestas (A, B, C, D)</span>
+                <input type="checkbox" id="opt-shuffle-opt" checked class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+              </label>
+              <label class="flex items-center justify-between cursor-pointer">
+                <div>
+                  <span class="text-sm font-medium text-slate-700 block">Temporizador de examen</span>
+                  <span class="text-[11px] text-slate-400">1 minuto por pregunta en modo examen</span>
+                </div>
+                <input type="checkbox" id="opt-timer" checked class="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+              </label>
+            </div>
+
+            <!-- Error alert box -->
+            <div id="setup-alert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium">
+              Selecciona al menos un apartado del tema para comenzar el simulacro.
+            </div>
+
+            <!-- Start Button -->
+            <button type="button" onclick="startQuizFromSetup()" class="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-base shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+              <span>Comenzar Simulacro</span>
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: ACTIVE QUIZ ==================== -->
+    <section id="view-quiz" class="hidden space-y-6">
+      <!-- Top Progress & Mode Info Bar -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span id="quiz-mode-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
+            Modo Examen (Penalización -1/3)
+          </span>
+          <span id="quiz-counter-text" class="text-sm font-bold text-slate-700">
+            Pregunta 1 de 63
+          </span>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="flex items-center gap-3 flex-1 max-w-md">
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden border border-slate-200/60">
+            <div id="quiz-progress-bar" class="bg-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="quiz-answered-summary" class="text-xs font-semibold text-slate-500 whitespace-nowrap">
+            0 resp.
+          </span>
+        </div>
+
+        <button type="button" onclick="openFinishModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition shadow-sm shrink-0">
+          Finalizar y Corregir
+        </button>
+      </div>
+
+      <!-- Main Quiz Workspace -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Question Card (8 cols) -->
+        <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 space-y-6">
+          <!-- Subtopic & Flag Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <span id="q-subtopic-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
+              01. Modelo OSI
+            </span>
+
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-clear-answer" onclick="clearCurrentAnswer()" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition">
+                Dejar en blanco
+              </button>
+              <button type="button" id="btn-flag-question" onclick="toggleFlagCurrent()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/>
+                </svg>
+                <span id="flag-btn-text">Marcar dudosa</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Question Text -->
+          <div>
+            <h2 id="q-text" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
+              Cargando pregunta...
+            </h2>
+          </div>
+
+          <!-- Options List -->
+          <div id="q-options-list" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Immediate Explanation Box (Study mode) -->
+          <div id="q-explanation-box" class="hidden rounded-xl p-4 sm:p-5 border text-sm leading-relaxed">
+            <div class="flex items-center gap-2 font-bold mb-1.5" id="q-explanation-title">
+              <!-- Title injected -->
+            </div>
+            <p id="q-explanation-text" class="text-slate-700"></p>
+          </div>
+
+          <!-- Navigation Footer -->
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+            <button type="button" id="btn-prev-q" onclick="prevQuestion()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+              </svg>
+              <span>Anterior</span>
+            </button>
+
+            <span class="text-xs text-slate-400 hidden sm:inline">
+              Usa las flechas ← → del teclado para navegar
+            </span>
+
+            <button type="button" id="btn-next-q" onclick="nextQuestion()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition flex items-center gap-1.5 shadow-sm">
+              <span id="btn-next-text">Siguiente</span>
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Question Navigator Grid (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Mapa de Preguntas</h3>
+            <span id="nav-stats-mini" class="text-xs font-medium text-slate-500">0 / 0</span>
+          </div>
+
+          <!-- Legend -->
+          <div id="nav-legend" class="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-slate-600 pb-2 border-b border-slate-100">
+            <!-- Dynamically updated according to mode -->
+          </div>
+
+          <!-- Grid of numbers -->
+          <div id="question-grid" class="grid grid-cols-6 sm:grid-cols-8 lg:grid-cols-6 gap-2 max-h-[360px] overflow-y-auto pr-1">
+            <!-- Buttons injected by JS -->
+          </div>
+
+          <div class="pt-2 border-t border-slate-100">
+            <button type="button" onclick="openFinishModal()" class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">
+              Terminar intento y ver nota
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: RESULTS & REVIEW ==================== -->
+    <section id="view-results" class="hidden space-y-6">
+
+      <!-- Top Score Summary Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+          <div>
+            <span id="res-mode-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100 mb-2">
+              Resultados · Simulacro Oficial
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              Informe de Evaluación · Tema 7
+            </h1>
+            <p class="text-sm text-slate-500 mt-1" id="res-time-taken">
+              Tiempo empleado: 00:00 · Fórmula aplicada: Acierto (+1) | Fallo (-1/3) | Blanco (0)
+            </p>
+          </div>
+
+          <!-- Big Grade Box -->
+          <div class="flex items-center gap-4 bg-slate-900 text-white p-5 rounded-2xl shadow-md shrink-0">
+            <div class="text-center pr-4 border-r border-slate-700">
+              <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Puntuación Neta</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5" id="res-net-score">0,00</div>
+              <div class="text-xs text-slate-400" id="res-max-score">de 63 pts</div>
+            </div>
+            <div class="text-center pl-1">
+              <div class="text-xs uppercase tracking-wider text-indigo-300 font-semibold">Nota sobre 10</div>
+              <div class="text-3xl sm:text-4xl font-extrabold" id="res-grade-10">0,00</div>
+              <div class="text-xs font-semibold mt-0.5" id="res-status-label">No apto</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Breakdown KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
+          <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-4">
+            <div class="text-xs font-bold uppercase text-emerald-700">Aciertos (+1)</div>
+            <div class="text-2xl font-extrabold text-emerald-900 mt-1" id="res-correct-count">0</div>
+            <div class="text-xs font-medium text-emerald-700 mt-0.5" id="res-correct-pts">+0,00 puntos</div>
+          </div>
+
+          <div class="rounded-xl bg-rose-50 border border-rose-200 p-4">
+            <div class="text-xs font-bold uppercase text-rose-700">Fallos (-1/3)</div>
+            <div class="text-2xl font-extrabold text-rose-900 mt-1" id="res-wrong-count">0</div>
+            <div class="text-xs font-medium text-rose-700 mt-0.5" id="res-wrong-pts">-0,00 puntos</div>
+          </div>
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <div class="text-xs font-bold uppercase text-slate-600">En Blanco (0)</div>
+            <div class="text-2xl font-extrabold text-slate-800 mt-1" id="res-blank-count">0</div>
+            <div class="text-xs font-medium text-slate-500 mt-0.5">Sin penalización</div>
+          </div>
+
+          <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-4">
+            <div class="text-xs font-bold uppercase text-indigo-700">Tasa de Acierto</div>
+            <div class="text-2xl font-extrabold text-indigo-900 mt-1" id="res-accuracy">0%</div>
+            <div class="text-xs font-medium text-indigo-700 mt-0.5">Sobre respondidas</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons: Repeat Failed! -->
+        <div class="mt-6 pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Repeat Failed Dropdown / Group -->
+            <div id="repeat-failed-controls" class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-repeat-failed-study" onclick="repeatFailed('study')" class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span id="btn-repeat-failed-label">Repetir solo las falladas (Estudio)</span>
+              </button>
+
+              <button type="button" id="btn-repeat-failed-exam" onclick="repeatFailed('exam')" class="px-4 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-sm transition">
+                Repetir falladas (Modo Examen)
+              </button>
+
+              <button type="button" id="btn-repeat-failed-blank" onclick="repeatFailedAndBlank('study')" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm transition">
+                Repetir falladas + en blanco
+              </button>
+            </div>
+          </div>
+
+          <button type="button" onclick="resetToSetup()" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-sm transition">
+            Nuevo Test / Configurar
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtopic Performance Breakdown -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <h2 class="text-lg font-bold text-slate-900 mb-1">Rendimiento por Subtema</h2>
+        <p class="text-xs text-slate-500 mb-5">Identifica qué apartados del Tema 7 necesitas reforzar</p>
+        <div id="subtopic-breakdown-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Detailed Question Review -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Revisión Detallada de Preguntas</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Consulta la respuesta correcta y su explicación en los apuntes</p>
+          </div>
+
+          <!-- Filter pills -->
+          <div class="flex flex-wrap gap-2" id="review-filter-buttons">
+            <button type="button" onclick="filterReview('all')" data-filter="all" class="rev-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">
+              Todas
+            </button>
+            <button type="button" onclick="filterReview('wrong')" data-filter="wrong" class="rev-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              Solo falladas
+            </button>
+            <button type="button" onclick="filterReview('blank')" data-filter="blank" class="rev-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              En blanco
+            </button>
+            <button type="button" onclick="filterReview('correct')" data-filter="correct" class="rev-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+              Acertadas
+            </button>
+          </div>
+        </div>
+
+        <div id="review-questions-container" class="space-y-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== VIEW 4: FREQUENT ERRORS REVIEW ==================== -->
+    <section id="view-errors" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+          <div>
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-100 mb-2">
+              Hoja de Repaso
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Errores Frecuentes · Tema 7</h1>
+            <p class="text-sm text-slate-500 mt-1">
+              Registro acumulado de todos tus intentos en este navegador, ordenado por las preguntas que más fallas.
+            </p>
+          </div>
+          <button type="button" onclick="resetToSetup()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition shrink-0">
+            &larr; Volver a inicio
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <div class="text-xs font-bold uppercase text-slate-600">Intentos registrados</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1" id="err-total-attempts">0</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <div class="text-xs font-bold uppercase text-slate-600">Respuestas registradas</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1" id="err-total-seen">0</div>
+          </div>
+          <div class="rounded-xl bg-rose-50 border border-rose-200 p-4">
+            <div class="text-xs font-bold uppercase text-rose-700">Preguntas con algún fallo</div>
+            <div class="text-2xl font-extrabold text-rose-900 mt-1" id="err-total-wrong-questions">0</div>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-4">
+            <div class="text-xs font-bold uppercase text-amber-700">Fallos totales</div>
+            <div class="text-2xl font-extrabold text-amber-900 mt-1" id="err-total-fails">0</div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-6 border-t border-slate-100 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2" id="errors-action-controls">
+            <button type="button" onclick="repeatFrequentErrors('study')" class="px-5 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-sm transition">
+              Repasar errores frecuentes (Estudio)
+            </button>
+            <button type="button" onclick="repeatFrequentErrors('exam')" class="px-4 py-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow-sm transition">
+              Repasar errores frecuentes (Examen)
+            </button>
+          </div>
+          <button type="button" onclick="confirmClearErrorHistory()" class="px-4 py-3 rounded-xl border border-slate-300 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-slate-700 font-semibold text-sm transition">
+            Borrar historial de errores
+          </button>
+        </div>
+      </div>
+
+      <!-- Breakdown by subtopic -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <h2 class="text-lg font-bold text-slate-900 mb-1">Dónde fallas más</h2>
+        <p class="text-xs text-slate-500 mb-5">Porcentaje de fallo acumulado por apartado, sobre todas tus respuestas registradas</p>
+        <div id="errors-subtopic-breakdown" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Detailed list -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-5">
+        <div class="pb-4 border-b border-slate-100">
+          <h2 class="text-lg font-bold text-slate-900">Preguntas que más fallas</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Ordenadas de más a menos fallos acumulados, con la respuesta correcta y la explicación</p>
+        </div>
+        <div id="errors-questions-container" class="space-y-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Custom Confirmation Modal (No alert/confirm used) -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3">
+        <div id="modal-icon-bg" class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <div>
+          <h3 id="modal-title" class="text-lg font-bold text-slate-900">¿Finalizar el simulacro?</h3>
+          <p id="modal-subtitle" class="text-xs text-slate-500">Se calculará tu nota aplicando -1/3 por fallo</p>
+        </div>
+      </div>
+
+      <p id="modal-body" class="text-sm text-slate-600 leading-relaxed">
+        Has respondido X de Y preguntas. Las preguntas sin responder no suman ni restan puntos.
+      </p>
+
+      <div class="flex items-center justify-end gap-3 pt-2">
+        <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition">
+          Cancelar
+        </button>
+        <button type="button" id="modal-confirm-btn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-sm">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Simulacro C1 TAI · Bloque IV: Sistemas y Comunicaciones · Tema 7</span>
+      <span>Fórmula oficial: Acierto (+1) · Fallo (-1/3) · Blanco (0)</span>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    /**
+     * CONEXION A SUPABASE: el banco de preguntas y el historial de
+     * errores viven en la base de datos, no en este archivo.
+     */
+    const SUPABASE_URL = 'https://jjneavehwdeihqyqyrmj.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_giN9FmbfO4-PJj-VhoZQCg_sgk_0KW2';
+    const TEMA_NUMERO = 7;
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let SUBTOPICS = [];
+    let QUESTION_BANK = [];
+    let TEMA_ID = null;
+
+    async function loadQuestionBankFromSupabase() {
+      const { data: temaRow, error: temaErr } = await sb
+        .from('temas').select('id').eq('numero', TEMA_NUMERO).single();
+      if (temaErr || !temaRow) throw new Error('No se encontró el Tema ' + TEMA_NUMERO + ' en Supabase: ' + (temaErr ? temaErr.message : ''));
+      TEMA_ID = temaRow.id;
+
+      const { data: apRows, error: apErr } = await sb
+        .from('apartados').select('id,codigo,nombre,descripcion')
+        .eq('tema_id', TEMA_ID).order('orden');
+      if (apErr) throw new Error('Error cargando apartados: ' + apErr.message);
+
+      SUBTOPICS = apRows.map(a => ({ id: a.codigo, code: a.nombre, title: a.nombre, desc: a.descripcion || '', _dbId: a.id }));
+      const apById = {};
+      apRows.forEach(a => { apById[a.id] = a; });
+
+      const apIds = apRows.map(a => a.id);
+      const { data: qRows, error: qErr } = await sb
+        .from('preguntas').select('id,apartado_id,enunciado,explicacion')
+        .in('apartado_id', apIds).eq('activa', true);
+      if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
+
+      const qIds = qRows.map(q => q.id);
+      let optRows = [];
+      if (qIds.length > 0) {
+        const { data, error: optErr } = await sb
+          .from('opciones').select('id,pregunta_id,texto,es_correcta,orden')
+          .in('pregunta_id', qIds).order('orden');
+        if (optErr) throw new Error('Error cargando opciones: ' + optErr.message);
+        optRows = data;
+      }
+      const optsByPregunta = {};
+      optRows.forEach(o => {
+        (optsByPregunta[o.pregunta_id] = optsByPregunta[o.pregunta_id] || []).push(o);
+      });
+
+      QUESTION_BANK = qRows.map(q => {
+        const opts = (optsByPregunta[q.id] || []).slice().sort((a, b) => a.orden - b.orden);
+        return {
+          id: 'q-' + q.id,
+          _dbId: q.id,
+          subtopic: apById[q.apartado_id].codigo,
+          question: q.enunciado,
+          options: opts.map(o => o.texto),
+          optionIds: opts.map(o => o.id),
+          correctIndex: opts.findIndex(o => o.es_correcta),
+          explanation: q.explicacion
+        };
+      });
+    }
+
+    /**
+     * REGISTRO DE ERRORES EN SUPABASE (compartido entre dispositivos)
+     */
+    async function saveAttemptToSupabase(activeQuestions, modo, notaSobre10, tiempoSeg) {
+      const { data: intento, error: intentoErr } = await sb
+        .from('intentos')
+        .insert({ modo, tema_id: TEMA_ID, nota_sobre_10: notaSobre10, tiempo_seg: tiempoSeg })
+        .select('id').single();
+      if (intentoErr) throw intentoErr;
+
+      const respuestasRows = activeQuestions.map(q => {
+        const answered = q.userAnswer !== null;
+        return {
+          intento_id: intento.id,
+          pregunta_id: q._dbId,
+          opcion_id: answered ? q.preparedOptions[q.userAnswer].dbId : null,
+          es_correcta: answered ? q.preparedOptions[q.userAnswer].isCorrect : null
+        };
+      });
+      const { error: respErr } = await sb.from('respuestas').insert(respuestasRows);
+      if (respErr) throw respErr;
+    }
+
+    async function fetchErrorStats() {
+      const allIds = QUESTION_BANK.map(q => q._dbId);
+      const stats = { attempts: 0, byQuestion: {} };
+      if (allIds.length === 0) return stats;
+
+      const { count: attemptCount } = await sb
+        .from('intentos').select('id', { count: 'exact', head: true }).eq('tema_id', TEMA_ID);
+      stats.attempts = attemptCount || 0;
+
+      const { data: respRows, error } = await sb
+        .from('respuestas').select('pregunta_id,es_correcta').in('pregunta_id', allIds);
+      if (error) throw error;
+
+      respRows.forEach(r => {
+        if (!stats.byQuestion[r.pregunta_id]) {
+          stats.byQuestion[r.pregunta_id] = { seen: 0, wrong: 0 };
+        }
+        const entry = stats.byQuestion[r.pregunta_id];
+        entry.seen++;
+        if (r.es_correcta === false) entry.wrong++;
+      });
+      return stats;
+    }
+
+    function buildFrequentErrorsRows(stats) {
+      const rows = QUESTION_BANK
+        .map(q => {
+          const entry = stats.byQuestion[q._dbId];
+          if (!entry || entry.wrong === 0) return null;
+          return {
+            question: q,
+            seen: entry.seen,
+            wrong: entry.wrong,
+            failRate: entry.seen > 0 ? entry.wrong / entry.seen : 0
+          };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.wrong - a.wrong || b.failRate - a.failRate);
+      return rows;
+    }
+
+    async function refreshErrorsBadge() {
+      try {
+        const stats = await fetchErrorStats();
+        const rows = buildFrequentErrorsRows(stats);
+        const badge = document.getElementById('errors-nav-badge');
+        if (!badge) return;
+        if (rows.length > 0) {
+          badge.textContent = rows.length;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      } catch (e) {
+        console.error('No se pudo actualizar el contador de errores', e);
+      }
+    }
+
+    async function openErrorsView() {
+      document.getElementById('view-setup').classList.add('hidden');
+      document.getElementById('view-quiz').classList.add('hidden');
+      document.getElementById('view-results').classList.add('hidden');
+      document.getElementById('view-errors').classList.remove('hidden');
+      document.getElementById('btn-home-nav').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      const container = document.getElementById('errors-questions-container');
+      container.innerHTML = '<div class="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm">Cargando historial desde la base de datos...</div>';
+
+      try {
+        const stats = await fetchErrorStats();
+        const rows = buildFrequentErrorsRows(stats);
+        renderErrorsView(stats, rows);
+      } catch (e) {
+        console.error(e);
+        container.innerHTML = '<div class="p-8 text-center rounded-xl border border-dashed border-rose-300 text-rose-600 text-sm">No se pudo cargar el historial de errores. Revisa la conexión con Supabase.</div>';
+      }
+    }
+
+    async function repeatFrequentErrors(targetMode) {
+      const stats = await fetchErrorStats();
+      const rows = buildFrequentErrorsRows(stats);
+      if (rows.length === 0) return;
+      let pool = rows.map(r => r.question);
+      const shuffleToggle = document.getElementById('opt-shuffle-q');
+      if (!shuffleToggle || shuffleToggle.checked) {
+        pool = shuffleArray(pool);
+      }
+      launchQuizSession(pool, targetMode);
+    }
+
+    async function confirmClearErrorHistory() {
+      document.getElementById('modal-title').textContent = '¿Borrar el historial de errores?';
+      document.getElementById('modal-subtitle').textContent = 'Esta acción no se puede deshacer';
+      document.getElementById('modal-body').textContent = 'Se eliminará el registro de intentos y respuestas guardado en Supabase para el Tema 7. Los test que hagas a partir de ahora empezarán a registrar errores desde cero.';
+
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      confirmBtn.textContent = 'Borrar historial';
+      confirmBtn.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition shadow-sm';
+      confirmBtn.onclick = async () => {
+        try {
+          await sb.from('intentos').delete().eq('tema_id', TEMA_ID);
+        } catch (e) {
+          console.error('No se pudo borrar el historial', e);
+        }
+        closeModal();
+        openErrorsView();
+      };
+
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function renderErrorsView(stats, rows) {
+      const totalSeenAll = Object.values(stats.byQuestion).reduce((sum, e) => sum + e.seen, 0);
+      const totalWrongAll = Object.values(stats.byQuestion).reduce((sum, e) => sum + e.wrong, 0);
+
+      document.getElementById('err-total-attempts').textContent = stats.attempts || 0;
+      document.getElementById('err-total-seen').textContent = totalSeenAll;
+      document.getElementById('err-total-wrong-questions').textContent = rows.length;
+      document.getElementById('err-total-fails').textContent = totalWrongAll;
+
+      // Subtopic breakdown
+      const bySubtopicErr = {};
+      SUBTOPICS.forEach(s => { bySubtopicErr[s.id] = { info: s, seen: 0, wrong: 0 }; });
+      QUESTION_BANK.forEach(q => {
+        const entry = stats.byQuestion[q._dbId];
+        if (!entry) return;
+        bySubtopicErr[q.subtopic].seen += entry.seen;
+        bySubtopicErr[q.subtopic].wrong += entry.wrong;
+      });
+
+      const subContainer = document.getElementById('errors-subtopic-breakdown');
+      subContainer.innerHTML = '';
+      Object.values(bySubtopicErr).forEach(item => {
+        if (item.seen === 0) return;
+        const pctFail = Math.round((item.wrong / item.seen) * 100);
+        const barColor = pctFail >= 40 ? 'bg-rose-500' : pctFail >= 20 ? 'bg-amber-500' : 'bg-emerald-500';
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm text-slate-900">${item.info.title}</span>
+            <span class="text-xs font-extrabold text-slate-700">${item.wrong} fallos de ${item.seen} (${pctFail}%)</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+            <div class="${barColor} h-2 rounded-full" style="width: ${pctFail}%"></div>
+          </div>
+        `;
+        subContainer.appendChild(card);
+      });
+      if (subContainer.innerHTML === '') {
+        subContainer.innerHTML = '<div class="p-6 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm md:col-span-2">Todavía no hay intentos registrados.</div>';
+      }
+
+      // Detailed list of most-failed questions
+      const container = document.getElementById('errors-questions-container');
+      container.innerHTML = '';
+
+      if (rows.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm">
+            Aún no has fallado ninguna pregunta registrada. En cuanto termines un test, aquí aparecerán las que más te cuesten.
+          </div>
+        `;
+        document.getElementById('errors-action-controls').classList.add('hidden');
+        return;
+      }
+      document.getElementById('errors-action-controls').classList.remove('hidden');
+
+      rows.forEach(({ question: q, seen, wrong, failRate }) => {
+        const subObj = SUBTOPICS.find(s => s.id === q.subtopic);
+        const pct = Math.round(failRate * 100);
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl border border-rose-200 bg-rose-50/20 p-5 space-y-4';
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">
+              ${subObj ? subObj.title : q.subtopic}
+            </span>
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-800">
+              Fallada ${wrong} de ${seen} veces (${pct}%)
+            </span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">${q.question}</h3>
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-emerald-950 leading-relaxed">
+            <strong>Respuesta correcta:</strong> ${q.options[q.correctIndex]}
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-100/80 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <strong class="text-slate-900">Explicación:</strong> ${q.explanation}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    /**
+     * APPLICATION STATE
+     */
+    let state = {
+      selectedTopics: new Set(['01', '02', '03', '04', '05', '06', '07']),
+      questionCount: 'all',
+      mode: 'exam', // 'exam' | 'study'
+      shuffleQuestions: true,
+      shuffleOptions: true,
+      useTimer: true,
+
+      // Active Quiz State
+      activeQuestions: [], // Array of { ...questionObj, shuffledOptions: [...], userAnswer: null | idx, flagged: false }
+      currentIndex: 0,
+      timerInterval: null,
+      secondsElapsed: 0,
+      secondsRemaining: 0,
+      isFinished: false,
+
+      // Results Review State
+      reviewFilter: 'all',
+      lastResults: null
+    };
+
+    /**
+     * INITIALIZATION
+     */
+    document.addEventListener('DOMContentLoaded', async () => {
+      const startBtn = document.querySelector('[onclick="startQuizFromSetup()"]');
+      const loadingBox = document.getElementById('setup-alert');
+      try {
+        if (startBtn) { startBtn.disabled = true; startBtn.classList.add('opacity-50'); }
+        loadingBox.textContent = 'Cargando banco de preguntas desde Supabase...';
+        loadingBox.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-medium';
+        loadingBox.classList.remove('hidden');
+
+        await loadQuestionBankFromSupabase();
+
+        loadingBox.classList.add('hidden');
+        loadingBox.className = 'hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+      } catch (e) {
+        console.error(e);
+        loadingBox.textContent = 'No se pudo cargar el banco de preguntas desde Supabase. Revisa la URL/clave y la conexión, y recarga la página.';
+        loadingBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+        loadingBox.classList.remove('hidden');
+        return;
+      } finally {
+        if (startBtn) { startBtn.disabled = false; startBtn.classList.remove('opacity-50'); }
+      }
+
+      document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
+      state.selectedTopics = new Set(SUBTOPICS.map(s => s.id));
+      renderSubtopicCheckboxes();
+      updateAvailableCount();
+      updateModeCards();
+      setQuestionCount('all');
+      refreshErrorsBadge();
+
+      // Keyboard navigation during quiz
+      document.addEventListener('keydown', (e) => {
+        if (document.getElementById('view-quiz').classList.contains('hidden')) return;
+        if (document.getElementById('modal-overlay').classList.contains('flex')) return;
+
+        if (e.key === 'ArrowRight') {
+          nextQuestion();
+        } else if (e.key === 'ArrowLeft') {
+          prevQuestion();
+        } else if (['1', '2', '3', '4'].includes(e.key)) {
+          selectOption(parseInt(e.key, 10) - 1);
+        } else if (['a', 'b', 'c', 'd', 'A', 'B', 'C', 'D'].includes(e.key)) {
+          const map = { a: 0, b: 1, c: 2, d: 3 };
+          selectOption(map[e.key.toLowerCase()]);
+        }
+      });
+    });
+
+    /**
+     * SETUP VIEW FUNCTIONS
+     */
+    function renderSubtopicCheckboxes() {
+      const container = document.getElementById('subtopics-container');
+      container.innerHTML = '';
+
+      SUBTOPICS.forEach(topic => {
+        const count = QUESTION_BANK.filter(q => q.subtopic === topic.id).length;
+        const isChecked = state.selectedTopics.has(topic.id);
+
+        const label = document.createElement('label');
+        label.className = `flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition select-none ${
+          isChecked
+            ? 'border-indigo-300 bg-indigo-50/50 hover:bg-indigo-50'
+            : 'border-slate-200 bg-white hover:bg-slate-50'
+        }`;
+
+        label.innerHTML = `
+          <input type="checkbox" value="${topic.id}" ${isChecked ? 'checked' : ''}
+            onchange="toggleSubtopic('${topic.id}')"
+            class="mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 shrink-0">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-sm text-slate-900">${topic.title}</span>
+              <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 shrink-0">
+                ${count} preg.
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5 line-clamp-1">${topic.desc}</p>
+          </div>
+        `;
+        container.appendChild(label);
+      });
+    }
+
+    function toggleSubtopic(topicId) {
+      if (state.selectedTopics.has(topicId)) {
+        state.selectedTopics.delete(topicId);
+      } else {
+        state.selectedTopics.add(topicId);
+      }
+      renderSubtopicCheckboxes();
+      updateAvailableCount();
+      document.getElementById('setup-alert').classList.add('hidden');
+    }
+
+    function selectAllTopics(selectAll) {
+      if (selectAll) {
+        SUBTOPICS.forEach(t => state.selectedTopics.add(t.id));
+      } else {
+        state.selectedTopics.clear();
+      }
+      renderSubtopicCheckboxes();
+      updateAvailableCount();
+      document.getElementById('setup-alert').classList.add('hidden');
+    }
+
+    function updateAvailableCount() {
+      const available = QUESTION_BANK.filter(q => state.selectedTopics.has(q.subtopic)).length;
+      const badge = document.getElementById('available-questions-badge');
+      badge.textContent = `${available} pregunta${available === 1 ? '' : 's'}`;
+      badge.className = available > 0
+        ? 'px-3 py-1 rounded-full bg-indigo-600 text-white font-bold text-xs'
+        : 'px-3 py-1 rounded-full bg-rose-600 text-white font-bold text-xs';
+    }
+
+    function updateModeCards() {
+      const selectedMode = document.querySelector('input[name="testMode"]:checked').value;
+      state.mode = selectedMode;
+
+      const cardExam = document.getElementById('card-mode-exam');
+      const cardStudy = document.getElementById('card-mode-study');
+      const dotExam = document.getElementById('radio-dot-exam');
+      const dotStudy = document.getElementById('radio-dot-study');
+
+      if (selectedMode === 'exam') {
+        cardExam.className = 'block cursor-pointer rounded-xl border-2 border-indigo-600 bg-indigo-50/40 p-4 transition relative';
+        dotExam.className = 'w-2.5 h-2.5 rounded-full bg-indigo-600';
+        dotExam.parentElement.className = 'mt-0.5 w-5 h-5 rounded-full border-2 border-indigo-600 flex items-center justify-center shrink-0 bg-white';
+
+        cardStudy.className = 'block cursor-pointer rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white p-4 transition relative';
+        dotStudy.className = 'w-2.5 h-2.5 rounded-full bg-transparent';
+        dotStudy.parentElement.className = 'mt-0.5 w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center shrink-0 bg-white';
+      } else {
+        cardStudy.className = 'block cursor-pointer rounded-xl border-2 border-emerald-600 bg-emerald-50/40 p-4 transition relative';
+        dotStudy.className = 'w-2.5 h-2.5 rounded-full bg-emerald-600';
+        dotStudy.parentElement.className = 'mt-0.5 w-5 h-5 rounded-full border-2 border-emerald-600 flex items-center justify-center shrink-0 bg-white';
+
+        cardExam.className = 'block cursor-pointer rounded-xl border-2 border-slate-200 hover:border-slate-300 bg-white p-4 transition relative';
+        dotExam.className = 'w-2.5 h-2.5 rounded-full bg-transparent';
+        dotExam.parentElement.className = 'mt-0.5 w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center shrink-0 bg-white';
+      }
+    }
+
+    function setQuestionCount(count) {
+      state.questionCount = count;
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        const val = btn.getAttribute('data-count');
+        if (String(val) === String(count)) {
+          btn.className = 'count-btn py-2 px-3 rounded-xl text-sm font-bold border-2 border-indigo-600 bg-indigo-50 text-indigo-700 transition';
+        } else {
+          btn.className = 'count-btn py-2 px-3 rounded-xl text-sm font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition';
+        }
+      });
+    }
+
+    /**
+     * UTILITY: FISHER-YATES SHUFFLE
+     */
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    /**
+     * START QUIZ ENGINE
+     */
+    function startQuizFromSetup() {
+      if (state.selectedTopics.size === 0) {
+        document.getElementById('setup-alert').classList.remove('hidden');
+        return;
+      }
+
+      state.shuffleQuestions = document.getElementById('opt-shuffle-q').checked;
+      state.shuffleOptions = document.getElementById('opt-shuffle-opt').checked;
+      state.useTimer = document.getElementById('opt-timer').checked;
+
+      let pool = QUESTION_BANK.filter(q => state.selectedTopics.has(q.subtopic));
+      if (state.shuffleQuestions) {
+        pool = shuffleArray(pool);
+      }
+      if (state.questionCount !== 'all') {
+        pool = pool.slice(0, parseInt(state.questionCount, 10));
+      }
+
+      launchQuizSession(pool, state.mode);
+    }
+
+    function launchQuizSession(rawQuestions, mode) {
+      stopTimer();
+      state.mode = mode;
+      state.isFinished = false;
+      state.currentIndex = 0;
+
+      // Build active question objects with optional option shuffling
+      state.activeQuestions = rawQuestions.map(q => {
+        const indexedOptions = q.options.map((text, idx) => ({
+          text,
+          isCorrect: idx === q.correctIndex,
+          dbId: q.optionIds ? q.optionIds[idx] : null
+        }));
+        const finalOptions = state.shuffleOptions ? shuffleArray(indexedOptions) : indexedOptions;
+        return {
+          ...q,
+          preparedOptions: finalOptions,
+          userAnswer: null,
+          flagged: false
+        };
+      });
+
+      // Switch views
+      document.getElementById('view-setup').classList.add('hidden');
+      document.getElementById('view-results').classList.add('hidden');
+      document.getElementById('view-quiz').classList.remove('hidden');
+      document.getElementById('btn-home-nav').classList.remove('hidden');
+
+      // Mode pill
+      const modePill = document.getElementById('quiz-mode-pill');
+      if (state.mode === 'exam') {
+        modePill.textContent = 'Modo Examen Oficial (Penalización -1/3)';
+        modePill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200';
+      } else {
+        modePill.textContent = 'Modo Estudio (Corrección Inmediata)';
+        modePill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+      }
+
+      // Setup Timer
+      startTimer();
+
+      // Render UI
+      renderNavLegend();
+      renderQuestionGrid();
+      renderCurrentQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * TIMER MANAGEMENT
+     */
+    function startTimer() {
+      const badge = document.getElementById('timer-badge');
+      const textEl = document.getElementById('timer-text');
+      state.secondsElapsed = 0;
+
+      if (!state.useTimer) {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+        return;
+      }
+
+      badge.classList.remove('hidden');
+      badge.classList.add('flex');
+
+      if (state.mode === 'exam') {
+        // Countdown: 60 seconds per question
+        state.secondsRemaining = state.activeQuestions.length * 60;
+        textEl.textContent = formatTime(state.secondsRemaining);
+        badge.className = 'flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-sm font-mono font-semibold text-amber-300';
+
+        state.timerInterval = setInterval(() => {
+          state.secondsElapsed++;
+          state.secondsRemaining--;
+          if (state.secondsRemaining <= 0) {
+            state.secondsRemaining = 0;
+            textEl.textContent = '00:00';
+            stopTimer();
+            finishQuiz();
+            return;
+          }
+          if (state.secondsRemaining <= 60) {
+            badge.className = 'flex items-center gap-2 bg-rose-950 border border-rose-700 px-3 py-1.5 rounded-xl text-sm font-mono font-bold text-rose-300 animate-pulse';
+          }
+          textEl.textContent = formatTime(state.secondsRemaining);
+        }, 1000);
+      } else {
+        // Stopwatch in study mode
+        textEl.textContent = '00:00';
+        badge.className = 'flex items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-sm font-mono font-semibold text-emerald-300';
+        state.timerInterval = setInterval(() => {
+          state.secondsElapsed++;
+          textEl.textContent = formatTime(state.secondsElapsed);
+        }, 1000);
+      }
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function formatTime(totalSeconds) {
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = totalSeconds % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    /**
+     * RENDER CURRENT QUESTION & OPTIONS
+     */
+    function renderCurrentQuestion() {
+      const total = state.activeQuestions.length;
+      const idx = state.currentIndex;
+      const q = state.activeQuestions[idx];
+      const subtopicObj = SUBTOPICS.find(s => s.id === q.subtopic);
+
+      // Header counters & progress
+      document.getElementById('quiz-counter-text').textContent = `Pregunta ${idx + 1} de ${total}`;
+      const answeredCount = state.activeQuestions.filter(item => item.userAnswer !== null).length;
+      document.getElementById('quiz-answered-summary').textContent = `${answeredCount}/${total} resp.`;
+      document.getElementById('nav-stats-mini').textContent = `${answeredCount} / ${total}`;
+      document.getElementById('quiz-progress-bar').style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+
+      // Subtopic badge
+      document.getElementById('q-subtopic-badge').textContent = subtopicObj ? subtopicObj.title : `Apartado ${q.subtopic}`;
+
+      // Flag button state
+      const flagBtn = document.getElementById('btn-flag-question');
+      const flagText = document.getElementById('flag-btn-text');
+      if (q.flagged) {
+        flagBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-amber-300 bg-amber-100 text-amber-800 transition';
+        flagText.textContent = 'Marcada dudosa';
+      } else {
+        flagBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 transition';
+        flagText.textContent = 'Marcar dudosa';
+      }
+
+      // Clear answer button (allowed in exam mode when answered, or study mode before answering)
+      const clearBtn = document.getElementById('btn-clear-answer');
+      if (q.userAnswer !== null && state.mode === 'exam') {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+
+      // Question text
+      document.getElementById('q-text').textContent = `${idx + 1}. ${q.question}`;
+
+      // Render Options (A, B, C, D)
+      const letters = ['A', 'B', 'C', 'D'];
+      const optionsContainer = document.getElementById('q-options-list');
+      optionsContainer.innerHTML = '';
+
+      const isStudyAnswered = state.mode === 'study' && q.userAnswer !== null;
+
+      q.preparedOptions.forEach((opt, optIdx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isStudyAnswered;
+        btn.onclick = () => selectOption(optIdx);
+
+        let cardClass = 'option-card w-full text-left p-4 rounded-xl border-2 flex items-start gap-3.5 transition ';
+        let badgeClass = 'w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 transition ';
+        let statusIcon = '';
+
+        if (!isStudyAnswered) {
+          // Normal or Exam mode selection state
+          if (q.userAnswer === optIdx) {
+            cardClass += 'border-indigo-600 bg-indigo-50/70 text-slate-900 shadow-xs';
+            badgeClass += 'bg-indigo-600 text-white';
+          } else {
+            cardClass += 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50 text-slate-800';
+            badgeClass += 'bg-slate-100 text-slate-700';
+          }
+        } else {
+          // Study mode revealed state
+          if (opt.isCorrect) {
+            cardClass += 'border-emerald-500 bg-emerald-50/80 text-emerald-950';
+            badgeClass += 'bg-emerald-600 text-white';
+            statusIcon = `<span class="ml-auto text-emerald-600 font-bold text-xs shrink-0 flex items-center gap-1">✓ Correcta</span>`;
+          } else if (q.userAnswer === optIdx && !opt.isCorrect) {
+            cardClass += 'border-rose-500 bg-rose-50/80 text-rose-950';
+            badgeClass += 'bg-rose-600 text-white';
+            statusIcon = `<span class="ml-auto text-rose-600 font-bold text-xs shrink-0 flex items-center gap-1">✕ Tu elección</span>`;
+          } else {
+            cardClass += 'border-slate-200 bg-slate-50/60 text-slate-500 opacity-75';
+            badgeClass += 'bg-slate-200 text-slate-500';
+          }
+        }
+
+        btn.className = cardClass;
+        btn.innerHTML = `
+          <span class="${badgeClass}">${letters[optIdx]}</span>
+          <span class="text-sm sm:text-[15px] leading-snug flex-1 font-medium">${opt.text}</span>
+          ${statusIcon}
+        `;
+        optionsContainer.appendChild(btn);
+      });
+
+      // Explanation box in Study Mode
+      const expBox = document.getElementById('q-explanation-box');
+      const expTitle = document.getElementById('q-explanation-title');
+      const expText = document.getElementById('q-explanation-text');
+
+      if (isStudyAnswered) {
+        const chosenCorrect = q.preparedOptions[q.userAnswer].isCorrect;
+        expBox.classList.remove('hidden');
+        if (chosenCorrect) {
+          expBox.className = 'rounded-xl p-4 sm:p-5 border border-emerald-200 bg-emerald-50/70 text-sm leading-relaxed';
+          expTitle.className = 'flex items-center gap-2 font-bold mb-1.5 text-emerald-800';
+          expTitle.innerHTML = `<span>✅ ¡Respuesta correcta! (+1 punto)</span>`;
+        } else {
+          expBox.className = 'rounded-xl p-4 sm:p-5 border border-rose-200 bg-rose-50/70 text-sm leading-relaxed';
+          expTitle.className = 'flex items-center gap-2 font-bold mb-1.5 text-rose-800';
+          expTitle.innerHTML = `<span>❌ Respuesta incorrecta (en examen restaría -1/3 punto)</span>`;
+        }
+        expText.textContent = q.explanation;
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      // Prev / Next buttons
+      document.getElementById('btn-prev-q').disabled = idx === 0;
+      const nextText = document.getElementById('btn-next-text');
+      if (idx === total - 1) {
+        nextText.textContent = 'Finalizar test';
+      } else {
+        nextText.textContent = 'Siguiente';
+      }
+
+      renderQuestionGrid();
+    }
+
+    function selectOption(optIdx) {
+      const q = state.activeQuestions[state.currentIndex];
+      if (state.mode === 'study' && q.userAnswer !== null) return; // Locked once answered in study mode
+
+      // In exam mode, clicking the already selected option unselects it (leaves blank)
+      if (state.mode === 'exam' && q.userAnswer === optIdx) {
+        q.userAnswer = null;
+      } else {
+        q.userAnswer = optIdx;
+      }
+      renderCurrentQuestion();
+    }
+
+    function clearCurrentAnswer() {
+      const q = state.activeQuestions[state.currentIndex];
+      if (state.mode === 'exam') {
+        q.userAnswer = null;
+        renderCurrentQuestion();
+      }
+    }
+
+    function toggleFlagCurrent() {
+      const q = state.activeQuestions[state.currentIndex];
+      q.flagged = !q.flagged;
+      renderCurrentQuestion();
+    }
+
+    function prevQuestion() {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        renderCurrentQuestion();
+      }
+    }
+
+    function nextQuestion() {
+      if (state.currentIndex < state.activeQuestions.length - 1) {
+        state.currentIndex++;
+        renderCurrentQuestion();
+      } else {
+        openFinishModal();
+      }
+    }
+
+    function jumpToQuestion(idx) {
+      state.currentIndex = idx;
+      renderCurrentQuestion();
+    }
+
+    /**
+     * QUESTION NAVIGATOR GRID
+     */
+    function renderNavLegend() {
+      const legend = document.getElementById('nav-legend');
+      if (state.mode === 'exam') {
+        legend.innerHTML = `
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-indigo-600 inline-block"></i> Respondida</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-slate-100 border border-slate-300 inline-block"></i> En blanco</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-amber-400 inline-block"></i> Dudosa</span>
+        `;
+      } else {
+        legend.innerHTML = `
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></i> Acierto</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block"></i> Fallo</span>
+          <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-xs bg-slate-100 border border-slate-300 inline-block"></i> Pendiente</span>
+        `;
+      }
+    }
+
+    function renderQuestionGrid() {
+      const grid = document.getElementById('question-grid');
+      grid.innerHTML = '';
+
+      state.activeQuestions.forEach((q, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => jumpToQuestion(idx);
+        btn.textContent = idx + 1;
+
+        let classes = 'h-9 rounded-lg text-xs font-bold flex items-center justify-center relative transition ';
+        const isCurrent = idx === state.currentIndex;
+
+        if (state.mode === 'exam') {
+          if (q.userAnswer !== null) {
+            classes += 'bg-indigo-600 text-white hover:bg-indigo-700 ';
+          } else {
+            classes += 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 ';
+          }
+        } else {
+          if (q.userAnswer === null) {
+            classes += 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 ';
+          } else if (q.preparedOptions[q.userAnswer].isCorrect) {
+            classes += 'bg-emerald-500 text-white hover:bg-emerald-600 ';
+          } else {
+            classes += 'bg-rose-500 text-white hover:bg-rose-600 ';
+          }
+        }
+
+        if (isCurrent) {
+          classes += 'ring-2 ring-offset-2 ring-slate-900 ';
+        }
+
+        btn.className = classes;
+
+        if (q.flagged) {
+          const dot = document.createElement('span');
+          dot.className = 'absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-white';
+          btn.appendChild(dot);
+        }
+
+        grid.appendChild(btn);
+      });
+    }
+
+    /**
+     * MODAL HANDLERS (No alert/confirm)
+     */
+    function openFinishModal() {
+      const total = state.activeQuestions.length;
+      const answered = state.activeQuestions.filter(q => q.userAnswer !== null).length;
+      const blank = total - answered;
+
+      document.getElementById('modal-title').textContent = '¿Finalizar y corregir el test?';
+      document.getElementById('modal-subtitle').textContent = state.mode === 'exam'
+        ? 'Se aplicará la penalización oficial: 3 fallos restan 1 punto (-1/3 por fallo)'
+        : 'Revisión global y estadísticas por subtema';
+
+      document.getElementById('modal-body').innerHTML = `
+        Has respondido <strong>${answered}</strong> de <strong>${total}</strong> preguntas
+        (${blank} en blanco). ${state.mode === 'exam' ? 'Recuerda que las preguntas en blanco no penalizan (0 puntos) y cada fallo resta 1/3 de punto.' : ''}
+      `;
+
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      confirmBtn.textContent = 'Corregir ahora';
+      confirmBtn.className = 'px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition shadow-sm';
+      confirmBtn.onclick = () => {
+        closeModal();
+        finishQuiz();
+      };
+
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function goHomeConfirm() {
+      if (document.getElementById('view-quiz').classList.contains('hidden')) {
+        resetToSetup();
+        return;
+      }
+
+      document.getElementById('modal-title').textContent = '¿Volver a la pantalla de inicio?';
+      document.getElementById('modal-subtitle').textContent = 'Se perderá el progreso del intento actual';
+      document.getElementById('modal-body').textContent = 'Si sales ahora sin corregir, las respuestas seleccionadas en este simulacro no se guardarán.';
+
+      const confirmBtn = document.getElementById('modal-confirm-btn');
+      confirmBtn.textContent = 'Salir al inicio';
+      confirmBtn.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition shadow-sm';
+      confirmBtn.onclick = () => {
+        closeModal();
+        resetToSetup();
+      };
+
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+
+    function resetToSetup() {
+      stopTimer();
+      document.getElementById('timer-badge').classList.add('hidden');
+      document.getElementById('timer-badge').classList.remove('flex');
+      document.getElementById('btn-home-nav').classList.add('hidden');
+      document.getElementById('view-quiz').classList.add('hidden');
+      document.getElementById('view-results').classList.add('hidden');
+      document.getElementById('view-errors').classList.add('hidden');
+      document.getElementById('view-setup').classList.remove('hidden');
+      updateErrorsBadge();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * FINISH QUIZ & CALCULATE OFFICIAL SCORE (PENALTY 1/3)
+     */
+    function finishQuiz() {
+      stopTimer();
+      state.isFinished = true;
+
+      let correct = 0;
+      let wrong = 0;
+      let blank = 0;
+
+      const failedQuestions = [];
+      const blankQuestions = [];
+
+      // Subtopic breakdown map
+      const bySubtopic = {};
+      SUBTOPICS.forEach(s => {
+        bySubtopic[s.id] = { info: s, total: 0, correct: 0, wrong: 0, blank: 0 };
+      });
+
+      state.activeQuestions.forEach(q => {
+        bySubtopic[q.subtopic].total++;
+        if (q.userAnswer === null) {
+          blank++;
+          bySubtopic[q.subtopic].blank++;
+          blankQuestions.push(q);
+        } else if (q.preparedOptions[q.userAnswer].isCorrect) {
+          correct++;
+          bySubtopic[q.subtopic].correct++;
+        } else {
+          wrong++;
+          bySubtopic[q.subtopic].wrong++;
+          failedQuestions.push(q);
+        }
+      });
+
+      const total = state.activeQuestions.length;
+      // Official Formula: +1 per correct, -1/3 per wrong, 0 per blank
+      const penaltyPoints = wrong / 3;
+      const rawNetScore = correct - penaltyPoints;
+      const netScoreClamped = Math.max(0, rawNetScore);
+      const gradeOver10 = total > 0 ? Math.max(0, (rawNetScore / total) * 10) : 0;
+      const answered = correct + wrong;
+      const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : 0;
+
+      state.lastResults = {
+        correct,
+        wrong,
+        blank,
+        total,
+        penaltyPoints,
+        rawNetScore,
+        netScoreClamped,
+        gradeOver10,
+        accuracy,
+        failedQuestions,
+        blankQuestions,
+        bySubtopic
+      };
+
+      saveAttemptToSupabase(state.activeQuestions, state.mode, gradeOver10, state.secondsElapsed)
+        .then(() => refreshErrorsBadge())
+        .catch(e => console.error('No se pudo guardar el intento en Supabase', e));
+      renderResultsView();
+    }
+
+    function renderResultsView() {
+      const r = state.lastResults;
+
+      document.getElementById('view-quiz').classList.add('hidden');
+      document.getElementById('view-setup').classList.add('hidden');
+      document.getElementById('view-results').classList.remove('hidden');
+      document.getElementById('timer-badge').classList.add('hidden');
+      document.getElementById('timer-badge').classList.remove('flex');
+
+      // Mode badge & time
+      document.getElementById('res-mode-badge').textContent = state.mode === 'exam'
+        ? 'Resultados · Modo Simulacro Oficial (Penalización -1/3)'
+        : 'Resultados · Modo Estudio (Corrección Inmediata)';
+
+      document.getElementById('res-time-taken').textContent =
+        `Tiempo empleado: ${formatTime(state.secondsElapsed)} · Fórmula aplicada: Acierto (+1) | Fallo (-1/3) | Blanco (0)`;
+
+      // Net Score & Grade over 10
+      document.getElementById('res-net-score').textContent = r.rawNetScore.toFixed(2).replace('.', ',');
+      document.getElementById('res-max-score').textContent = `de ${r.total} pts`;
+
+      const gradeEl = document.getElementById('res-grade-10');
+      const statusEl = document.getElementById('res-status-label');
+      gradeEl.textContent = r.gradeOver10.toFixed(2).replace('.', ',');
+
+      if (r.gradeOver10 >= 5) {
+        gradeEl.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-400';
+        statusEl.textContent = r.gradeOver10 >= 7.5 ? '¡Excelente nivel!' : 'Aprobado (≥ 5,00)';
+        statusEl.className = 'text-xs font-semibold mt-0.5 text-emerald-300';
+      } else {
+        gradeEl.className = 'text-3xl sm:text-4xl font-extrabold text-rose-400';
+        statusEl.textContent = 'Por debajo de 5,00';
+        statusEl.className = 'text-xs font-semibold mt-0.5 text-rose-300';
+      }
+
+      // KPIs
+      document.getElementById('res-correct-count').textContent = r.correct;
+      document.getElementById('res-correct-pts').textContent = `+${r.correct.toFixed(2).replace('.', ',')} puntos`;
+
+      document.getElementById('res-wrong-count').textContent = r.wrong;
+      document.getElementById('res-wrong-pts').textContent = `-${r.penaltyPoints.toFixed(2).replace('.', ',')} pts (${r.wrong}/3)`;
+
+      document.getElementById('res-blank-count').textContent = r.blank;
+      document.getElementById('res-accuracy').textContent = `${r.accuracy}%`;
+
+      // Repeat Failed Buttons visibility
+      const repeatControls = document.getElementById('repeat-failed-controls');
+      const btnStudy = document.getElementById('btn-repeat-failed-study');
+      const btnExam = document.getElementById('btn-repeat-failed-exam');
+      const btnBlank = document.getElementById('btn-repeat-failed-blank');
+
+      if (r.failedQuestions.length === 0 && r.blankQuestions.length === 0) {
+        repeatControls.classList.add('hidden');
+      } else {
+        repeatControls.classList.remove('hidden');
+        if (r.failedQuestions.length > 0) {
+          btnStudy.classList.remove('hidden');
+          btnExam.classList.remove('hidden');
+          document.getElementById('btn-repeat-failed-label').textContent =
+            `Repetir solo las ${r.failedQuestions.length} fallada${r.failedQuestions.length === 1 ? '' : 's'} (Estudio)`;
+        } else {
+          btnStudy.classList.add('hidden');
+          btnExam.classList.add('hidden');
+        }
+
+        const totalToReview = r.failedQuestions.length + r.blankQuestions.length;
+        if (r.blankQuestions.length > 0) {
+          btnBlank.classList.remove('hidden');
+          btnBlank.textContent = `Repetir falladas + en blanco (${totalToReview})`;
+        } else {
+          btnBlank.classList.add('hidden');
+        }
+      }
+
+      // Render Subtopic Breakdown
+      const subList = document.getElementById('subtopic-breakdown-list');
+      subList.innerHTML = '';
+
+      Object.values(r.bySubtopic).forEach(item => {
+        if (item.total === 0) return;
+        const pct = Math.round((item.correct / item.total) * 100);
+        const barColor = pct >= 75 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-rose-500';
+
+        const card = document.createElement('div');
+        card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-sm text-slate-900">${item.info.title}</span>
+            <span class="text-xs font-extrabold text-slate-700">${item.correct}/${item.total} (${pct}%)</span>
+          </div>
+          <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+            <div class="${barColor} h-2 rounded-full" style="width: ${pct}%"></div>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-medium text-slate-500">
+            <span class="text-emerald-700">✓ ${item.correct} aciertos</span>
+            <span class="text-rose-700">✕ ${item.wrong} fallos</span>
+            <span>○ ${item.blank} blanco</span>
+          </div>
+        `;
+        subList.appendChild(card);
+      });
+
+      // Default review filter: show wrong first if any, else all
+      filterReview(r.failedQuestions.length > 0 ? 'wrong' : 'all');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * REPEAT FAILED QUESTIONS FEATURE
+     */
+    function repeatFailed(targetMode) {
+      if (!state.lastResults || state.lastResults.failedQuestions.length === 0) return;
+      // Extract clean base question objects from QUESTION_BANK matching failed IDs
+      const failedIds = new Set(state.lastResults.failedQuestions.map(q => q.id));
+      let pool = QUESTION_BANK.filter(q => failedIds.has(q.id));
+      if (state.shuffleQuestions) {
+        pool = shuffleArray(pool);
+      }
+      launchQuizSession(pool, targetMode);
+    }
+
+    function repeatFailedAndBlank(targetMode) {
+      if (!state.lastResults) return;
+      const targetIds = new Set([
+        ...state.lastResults.failedQuestions.map(q => q.id),
+        ...state.lastResults.blankQuestions.map(q => q.id)
+      ]);
+      if (targetIds.size === 0) return;
+      let pool = QUESTION_BANK.filter(q => targetIds.has(q.id));
+      if (state.shuffleQuestions) {
+        pool = shuffleArray(pool);
+      }
+      launchQuizSession(pool, targetMode);
+    }
+
+    /**
+     * REVIEW LIST FILTERING
+     */
+    function filterReview(filterType) {
+      state.reviewFilter = filterType;
+
+      document.querySelectorAll('.rev-filter-btn').forEach(btn => {
+        const f = btn.getAttribute('data-filter');
+        if (f === filterType) {
+          btn.className = 'rev-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white transition';
+        } else {
+          btn.className = 'rev-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        }
+      });
+
+      const container = document.getElementById('review-questions-container');
+      container.innerHTML = '';
+
+      const filtered = state.activeQuestions.map((q, index) => ({ q, index })).filter(({ q }) => {
+        if (filterType === 'all') return true;
+        if (filterType === 'blank') return q.userAnswer === null;
+        if (filterType === 'correct') return q.userAnswer !== null && q.preparedOptions[q.userAnswer].isCorrect;
+        if (filterType === 'wrong') return q.userAnswer !== null && !q.preparedOptions[q.userAnswer].isCorrect;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm">
+            No hay preguntas en esta categoría de filtro.
+          </div>
+        `;
+        return;
+      }
+
+      const letters = ['A', 'B', 'C', 'D'];
+
+      filtered.forEach(({ q, index }) => {
+        const subObj = SUBTOPICS.find(s => s.id === q.subtopic);
+        const isBlank = q.userAnswer === null;
+        const isCorrect = !isBlank && q.preparedOptions[q.userAnswer].isCorrect;
+
+        let borderClass = 'border-slate-200';
+        let statusBadge = '<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-700">En blanco (0 pts)</span>';
+        if (isCorrect) {
+          borderClass = 'border-emerald-200 bg-emerald-50/20';
+          statusBadge = '<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-800">Acertada (+1 pt)</span>';
+        } else if (!isBlank) {
+          borderClass = 'border-rose-200 bg-rose-50/20';
+          statusBadge = '<span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-800">Fallada (-1/3 pt)</span>';
+        }
+
+        const optionsHtml = q.preparedOptions.map((opt, optIdx) => {
+          let optStyle = 'p-3 rounded-lg border text-xs sm:text-sm flex items-start gap-2.5 ';
+          let badgeStyle = 'w-5 h-5 rounded flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5 ';
+          let tag = '';
+
+          if (opt.isCorrect) {
+            optStyle += 'border-emerald-400 bg-emerald-50 text-emerald-950 font-semibold';
+            badgeStyle += 'bg-emerald-600 text-white';
+            tag = '<span class="ml-auto text-emerald-700 font-bold text-xs shrink-0">✓ Correcta</span>';
+          } else if (q.userAnswer === optIdx && !opt.isCorrect) {
+            optStyle += 'border-rose-400 bg-rose-50 text-rose-950 font-semibold';
+            badgeStyle += 'bg-rose-600 text-white';
+            tag = '<span class="ml-auto text-rose-700 font-bold text-xs shrink-0">✕ Tu respuesta</span>';
+          } else {
+            optStyle += 'border-slate-200 bg-white text-slate-600';
+            badgeStyle += 'bg-slate-100 text-slate-600';
+          }
+
+          return `
+            <div class="${optStyle}">
+              <span class="${badgeStyle}">${letters[optIdx]}</span>
+              <span class="flex-1">${opt.text}</span>
+              ${tag}
+            </div>
+          `;
+        }).join('');
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border ${borderClass} p-5 space-y-4`;
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">
+              ${subObj ? subObj.title : q.subtopic}
+            </span>
+            ${statusBadge}
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">
+            ${index + 1}. ${q.question}
+          </h3>
+          <div class="space-y-2">
+            ${optionsHtml}
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-100/80 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+            <strong class="text-slate-900">Explicación:</strong> ${q.explanation}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+  </script>
+
+</div>
+</body>
+</html>
