@@ -1720,29 +1720,26 @@
     }
 
     let sharedHistoryChannel = null;
+    let sharedHistoryRefreshTimer = null;
+    function scheduleSharedHistoryRefresh() {
+      if (sharedHistoryRefreshTimer) clearTimeout(sharedHistoryRefreshTimer);
+      sharedHistoryRefreshTimer = setTimeout(async () => {
+        sharedHistoryRefreshTimer = null;
+        try {
+          await refreshErrorsBadge();
+          if (!document.getElementById('view-errors').classList.contains('hidden')) await openErrorsView();
+        } catch (e) { console.warn('No se pudo actualizar el historial compartido', e); }
+      }, 450);
+    }
     function startSharedHistorySync() {
       if (sharedHistoryChannel) return;
       sharedHistoryChannel = sb.channel('shared-study-history')
-        .on('postgres_changes', {event:'*',schema:'public',table:'respuestas'}, async () => {
-          try {
-            await refreshErrorsBadge();
-            if (!document.getElementById('view-errors').classList.contains('hidden')) await openErrorsView();
-          } catch (e) { console.warn('No se pudo sincronizar el historial en tiempo real', e); }
-        })
+        .on('postgres_changes', {event:'*',schema:'public',table:'respuestas'}, scheduleSharedHistoryRefresh)
         .subscribe();
-      document.addEventListener('visibilitychange', async () => {
-        if (document.visibilityState !== 'visible') return;
-        try {
-          await refreshErrorsBadge();
-          if (!document.getElementById('view-errors').classList.contains('hidden')) await openErrorsView();
-        } catch (e) { console.warn('No se pudo actualizar el historial al volver a la pestaña', e); }
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') scheduleSharedHistoryRefresh();
       });
-      window.addEventListener('focus', async () => {
-        try {
-          await refreshErrorsBadge();
-          if (!document.getElementById('view-errors').classList.contains('hidden')) await openErrorsView();
-        } catch (e) { console.warn('No se pudo actualizar el historial al recuperar el foco', e); }
-      });
+      window.addEventListener('focus', scheduleSharedHistoryRefresh);
     }
 
     async function fetchErrorStats() {
