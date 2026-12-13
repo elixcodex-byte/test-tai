@@ -747,7 +747,10 @@
         };
       });
       const { error: respErr } = await sb.from('respuestas').insert(respuestasRows);
-      if (respErr) throw respErr;
+      if (respErr) {
+        await sb.from('intentos').delete().eq('id', intento.id);
+        throw respErr;
+      }
     }
 
     async function fetchErrorStats() {
@@ -760,7 +763,8 @@
       stats.attempts = attemptCount || 0;
 
       const { data: respRows, error } = await sb
-        .from('respuestas').select('pregunta_id,es_correcta').in('pregunta_id', allIds);
+        .from('respuestas').select('pregunta_id,es_correcta').in('pregunta_id', allIds)
+        .not('es_correcta', 'is', null);
       if (error) throw error;
 
       respRows.forEach(r => {
@@ -1584,15 +1588,16 @@
       document.getElementById('view-results').classList.add('hidden');
       document.getElementById('view-errors').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
-      updateErrorsBadge();
+      refreshErrorsBadge();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     /**
      * FINISH QUIZ & CALCULATE OFFICIAL SCORE (PENALTY 1/3)
      */
-    function finishQuiz() {
+    async function finishQuiz() {
       stopTimer();
+      if (state.isFinished) return;
       state.isFinished = true;
 
       let correct = 0;
@@ -1648,9 +1653,18 @@
         bySubtopic
       };
 
-      saveAttemptToSupabase(state.activeQuestions, state.mode, gradeOver10, state.secondsElapsed)
-        .then(() => refreshErrorsBadge())
-        .catch(e => console.error('No se pudo guardar el intento en Supabase', e));
+      try {
+        await saveAttemptToSupabase(state.activeQuestions, state.mode, gradeOver10, state.secondsElapsed);
+        await refreshErrorsBadge();
+      } catch (e) {
+        console.error('No se pudo guardar el intento en Supabase', e);
+        const alertBox = document.getElementById('setup-alert');
+        if (alertBox) {
+          alertBox.textContent = 'El test se ha corregido, pero no se ha podido guardar el historial. Comprueba la conexión antes de continuar.';
+          alertBox.className = 'p-3 mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';
+          alertBox.classList.remove('hidden');
+        }
+      }
       renderResultsView();
     }
 
