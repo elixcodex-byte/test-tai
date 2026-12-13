@@ -679,7 +679,7 @@
 
     async function loadQuestionBankFromSupabase() {
       const { data: temaRow, error: temaErr } = await sb
-        .from('temas').select('id').eq('numero', TEMA_NUMERO).single();
+        .from('temas').select('id').eq('numero', TEMA_NUMERO).eq('bloque_id', 1).single();
       if (temaErr || !temaRow) throw new Error('No se encontró el Tema ' + TEMA_NUMERO + ' en Supabase: ' + (temaErr ? temaErr.message : ''));
       TEMA_ID = temaRow.id;
 
