@@ -1,0 +1,44 @@
+# Conectar Claude a Supabase (acceso de administrador al proyecto TAI)
+
+## Objetivo
+Dar a Claude acceso al mismo proyecto Supabase `tai-tests` que utiliza la plataforma, con herramientas de lectura y escritura para que pueda consultar y modificar el esquema, datos, migraciones, funciones y configuración de Storage disponibles en el servidor MCP.
+
+## URL del servidor MCP
+Usar el servidor oficial alojado de Supabase, limitado al proyecto TAI y sin activar el modo de solo lectura:
+
+```
+https://mcp.supabase.com/mcp?project_ref=jjneavehwdeihqyqyrmj&features=database,debugging,development,functions,branching,docs,storage
+```
+
+Importante:
+- No añadir `read_only=true`: la usuaria ha solicitado expresamente permisos de escritura/administración.
+- Mantener `project_ref=jjneavehwdeihqyqyrmj` para que Claude trabaje sobre el proyecto TAI, no sobre todos los proyectos de la cuenta.
+- La conexión usa OAuth oficial de Supabase. La usuaria inicia sesión en su propia cuenta y autoriza el cliente Claude; no debe copiar ni compartir una `service_role` key ni un Personal Access Token en el chat.
+- Las herramientas disponibles dependen del conjunto de funcionalidades habilitado por Supabase MCP. Database incluye consulta SQL y migraciones; debugging permite revisar logs/advisors; development ofrece URL, claves publicables y tipos; functions permite gestionar Edge Functions; storage permite consultar/configurar Storage. El MCP oficial no necesariamente expone una operación directa para subir bytes de archivos PDF.
+
+## Instalación en Claude
+Los nombres exactos de los menús pueden variar según Claude Desktop/Web y su versión. En Claude, abrir la configuración de conectores o MCP, añadir un servidor remoto mediante URL/HTTP, pegar la URL anterior y completar la autorización OAuth de Supabase. Si Claude solicita confirmar la organización, elegir la organización que contiene el proyecto `tai-tests`. Después, comprobar que aparece conectado y pedirle que liste las tablas del proyecto.
+
+Si la interfaz de Claude no permite añadir un servidor remoto por URL en el plan o cliente utilizado, consultar la documentación actual de Anthropic para conexiones MCP remotas o utilizar Claude Desktop con la configuración MCP HTTP que admita esa versión. No inventar una clave ni pegar la publishable key en el campo OAuth.
+
+## Alcance y riesgos aceptados
+La usuaria quiere que Claude y ChatGPT sean administradores del proyecto. Esto permite que Claude pueda ejecutar SQL de escritura, aplicar migraciones, desplegar Edge Functions y cambiar configuraciones que el MCP exponga. Una acción errónea podría borrar datos, alterar el historial de tests o dejar la aplicación sin servicio.
+
+Medidas acordadas:
+- Limitar la conexión al proyecto TAI mediante `project_ref`.
+- Mantener confirmación manual de operaciones destructivas en el cliente cuando esté disponible.
+- Antes de borrar datos, reemplazar tablas o cambiar permisos, revisar el SQL y crear respaldo cuando proceda.
+- No poner claves secretas en el frontend, GitHub público ni conversaciones.
+- No usar la conexión MCP administrativa para la aplicación pública.
+
+Supabase recomienda usar MCP para desarrollo y pruebas y no conectarlo a datos de producción sin asumir sus riesgos. La usuaria acepta el acceso administrativo sobre el proyecto actual; por tanto, se debe ser especialmente cuidadoso con cambios destructivos.
+
+## PDF y Storage
+El bucket `temario-pdfs` ya está creado como privado y solo admite PDF hasta 100 MiB. El acceso MCP administrativo permite trabajar con las herramientas de Storage que exponga el servidor (por ejemplo, configuración y listado de buckets), pero la carga binaria de archivos puede requerir el Dashboard de Supabase o una interfaz propia. El texto extraído por páginas se guardará en `documentos_paginas` y quedará disponible para ambos asistentes mediante consultas de base de datos.
+
+## Verificación inicial
+Pedir a Claude:
+1. Lista los proyectos accesibles y confirma que está conectado al proyecto `jjneavehwdeihqyqyrmj`.
+2. Lista las tablas del esquema `public`.
+3. Confirma que existen `documentos`, `documentos_paginas` y el bucket `temario-pdfs`.
+4. No ejecutes ninguna modificación durante esta comprobación.
