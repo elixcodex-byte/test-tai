@@ -163,6 +163,22 @@
                 <select id="theme-selector" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"></select>
               </label>
             </div>
+            <div class="flex flex-wrap items-center gap-2 py-4 border-b border-slate-100">
+              <span class="text-xs font-semibold text-slate-600 mr-1">Alcance del test</span>
+              <button type="button" id="scope-single" onclick="setTestScope('single')" class="px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white">Un tema</button>
+              <button type="button" id="scope-multi" onclick="setTestScope('multi')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Varios temas / bloque</button>
+            </div>
+            <div id="multi-theme-panel" class="hidden py-4 border-b border-slate-100 space-y-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Selecciona los temas que quieres incluir</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Puedes combinar temas de distintos bloques o seleccionar un bloque completo.</p>
+              </div>
+              <div id="multi-theme-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="multi-theme-count" class="text-xs text-slate-500">0 temas seleccionados</span>
+                <button type="button" onclick="applyMultiThemeSelection()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Cargar selección</button>
+              </div>
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
               <div>
                 <h2 class="text-lg font-bold text-slate-900">2. Selecciona los apartados</h2>
@@ -767,6 +783,7 @@
     let TEMA_ID = null;
     let THEME_LOAD_TOKEN = 0;
     let DOCUMENT_ADMIN_TOKEN = '';
+    let ACTIVE_THEME_IDS = [];
 
     async function loadSyllabusFromSupabase() {
       const [blockResult, themeResult] = await Promise.all([
@@ -800,6 +817,11 @@
     }
 
     async function selectTheme(themeId) {
+      state.testScope = 'single';
+      ACTIVE_THEME_IDS = [themeId];
+      document.getElementById('scope-single').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+      document.getElementById('scope-multi').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      document.getElementById('multi-theme-panel').classList.add('hidden');
       const loadToken = ++THEME_LOAD_TOKEN;
       QUESTION_BANK = []; SUBTOPICS = []; state.selectedTopics.clear();
       const alertBox = document.getElementById('setup-alert');
@@ -872,6 +894,7 @@
           id: 'q-' + q.id,
           _dbId: q.id,
           subtopic: apById[q.apartado_id].codigo,
+          apartadoDbId: q.apartado_id,
           question: q.enunciado,
           options: opts.map(o => o.texto),
           optionIds: opts.map(o => o.id),
@@ -879,6 +902,141 @@
           explanation: q.explicacion
         };
       });
+    }
+
+    /**
+     * TESTS DE VARIOS TEMAS Y BLOQUES
+     */
+    function setTestScope(scope) {
+      if (scope === 'single') {
+        const themeId = Number(document.getElementById('theme-selector').value);
+        selectTheme(themeId);
+        return;
+      }
+      state.testScope = 'multi';
+      document.getElementById('scope-single').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      document.getElementById('scope-multi').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+      document.getElementById('multi-theme-panel').classList.remove('hidden');
+      if (state.selectedThemeIds.size === 0) {
+        const currentId = Number(document.getElementById('theme-selector').value);
+        if (currentId) state.selectedThemeIds.add(currentId);
+      }
+      renderMultiThemeOptions();
+      updateMultiThemeCount();
+    }
+
+    function renderMultiThemeOptions() {
+      const container = document.getElementById('multi-theme-options');
+      container.innerHTML = '';
+      BLOCKS.forEach(block => {
+        const themes = THEMES.filter(theme => theme.bloque_id === block.id).sort((a,b) => a.numero-b.numero);
+        if (!themes.length) return;
+        const group = document.createElement('div');
+        group.className = 'rounded-xl border border-slate-200 p-3 space-y-2';
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between gap-2';
+        const title = document.createElement('span');
+        title.className = 'text-xs font-bold text-slate-700';
+        title.textContent = block.nombre;
+        const all = document.createElement('button');
+        all.type = 'button';
+        all.className = 'text-[11px] font-semibold text-indigo-700 hover:text-indigo-900';
+        all.textContent = 'Seleccionar bloque';
+        all.onclick = () => {
+          const allSelected = themes.every(t => state.selectedThemeIds.has(t.id));
+          themes.forEach(t => allSelected ? state.selectedThemeIds.delete(t.id) : state.selectedThemeIds.add(t.id));
+          renderMultiThemeOptions();
+          updateMultiThemeCount();
+        };
+        header.append(title, all);
+        group.appendChild(header);
+        themes.forEach(theme => {
+          const label = document.createElement('label');
+          label.className = 'flex items-start gap-2 text-xs text-slate-700 cursor-pointer';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = state.selectedThemeIds.has(theme.id);
+          checkbox.className = 'mt-0.5 rounded border-slate-300 text-indigo-600';
+          checkbox.onchange = () => {
+            if (checkbox.checked) state.selectedThemeIds.add(theme.id);
+            else state.selectedThemeIds.delete(theme.id);
+            updateMultiThemeCount();
+          };
+          const text = document.createElement('span');
+          text.textContent = 'Tema ' + theme.numero + ' · ' + theme.nombre;
+          label.append(checkbox, text);
+          group.appendChild(label);
+        });
+        container.appendChild(group);
+      });
+    }
+
+    function updateMultiThemeCount() {
+      const count = state.selectedThemeIds.size;
+      document.getElementById('multi-theme-count').textContent = count + ' tema' + (count === 1 ? '' : 's') + ' seleccionado' + (count === 1 ? '' : 's');
+    }
+
+    async function applyMultiThemeSelection() {
+      const ids = [...state.selectedThemeIds];
+      const alertBox = document.getElementById('setup-alert');
+      if (!ids.length) {
+        alertBox.textContent = 'Selecciona al menos un tema para preparar el test.';
+        alertBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+      const loadToken = ++THEME_LOAD_TOKEN;
+      alertBox.textContent = 'Cargando preguntas de ' + ids.length + ' temas...';
+      alertBox.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-medium';
+      alertBox.classList.remove('hidden');
+      const combinedSections = [];
+      const combinedQuestions = [];
+      try {
+        for (const id of ids) {
+          await loadQuestionBankFromSupabase(id);
+          const theme = THEMES.find(t => t.id === id);
+          const prefix = 't' + id + ':';
+          SUBTOPICS.forEach(section => combinedSections.push({
+            ...section,
+            id: prefix + section.id,
+            title: 'T' + theme.numero + ' · ' + section.title
+          }));
+          QUESTION_BANK.forEach(question => combinedQuestions.push({
+            ...question,
+            subtopic: prefix + question.subtopic,
+            temaId: id
+          }));
+        }
+        if (loadToken !== THEME_LOAD_TOKEN) return;
+        SUBTOPICS = combinedSections;
+        QUESTION_BANK = combinedQuestions;
+        ACTIVE_THEME_IDS = ids;
+        TEMA_ID = ids.length === 1 ? ids[0] : null;
+        CURRENT_THEME = ids.length === 1 ? THEMES.find(t => t.id === ids[0]) : null;
+        const selectedThemes = THEMES.filter(t => ids.includes(t.id));
+        const blockIds = [...new Set(selectedThemes.map(t => t.bloque_id))];
+        const blockNames = blockIds.map(id => BLOCKS.find(b => b.id === id)?.nombre || '').filter(Boolean);
+        document.getElementById('selected-theme-title').textContent = ids.length === 1
+          ? 'Tema ' + selectedThemes[0].numero + ': ' + selectedThemes[0].nombre
+          : 'Test de ' + ids.length + ' temas';
+        document.getElementById('header-block-name').textContent = blockNames.length === 1 ? blockNames[0] : 'Varios bloques';
+        document.getElementById('header-theme-name').textContent = ids.length === 1 ? 'Tema ' + selectedThemes[0].numero : ids.length + ' temas seleccionados';
+        document.getElementById('errors-theme-name').textContent = ids.length === 1 ? 'Tema ' + selectedThemes[0].numero : ids.length + ' temas';
+        document.getElementById('results-theme-name').textContent = ids.length === 1 ? 'Tema ' + selectedThemes[0].numero : ids.length + ' temas';
+        state.selectedTopics = new Set(SUBTOPICS.map(s => s.id));
+        renderSubtopicCheckboxes();
+        setSelectionMode('full');
+        document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
+        document.getElementById('total-subtopics-count').textContent = SUBTOPICS.length;
+        updateAvailableCount();
+        await refreshErrorsBadge();
+        alertBox.classList.add('hidden');
+      } catch (error) {
+        if (loadToken !== THEME_LOAD_TOKEN) return;
+        console.error(error);
+        alertBox.textContent = 'No se pudieron cargar los temas seleccionados: ' + error.message;
+        alertBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+      }
     }
 
     /**
@@ -1091,11 +1249,38 @@
      * REGISTRO DE ERRORES EN SUPABASE (compartido entre dispositivos)
      */
     async function saveAttemptToSupabase(activeQuestions, modo, notaSobre10, tiempoSeg) {
+      const themeIds = ACTIVE_THEME_IDS.length ? ACTIVE_THEME_IDS : (TEMA_ID ? [TEMA_ID] : []);
+      const selectedThemes = THEMES.filter(t => themeIds.includes(t.id));
+      const blockIds = [...new Set(selectedThemes.map(t => t.bloque_id))];
       const { data: intento, error: intentoErr } = await sb
         .from('intentos')
-        .insert({ modo, tema_id: TEMA_ID, nota_sobre_10: notaSobre10, tiempo_seg: tiempoSeg })
+        .insert({
+          modo,
+          tema_id: themeIds.length === 1 ? themeIds[0] : null,
+          bloque_id: blockIds.length === 1 ? blockIds[0] : null,
+          nota_sobre_10: notaSobre10,
+          tiempo_seg: tiempoSeg
+        })
         .select('id').single();
       if (intentoErr) throw intentoErr;
+
+      if (themeIds.length) {
+        const { error: themesError } = await sb.from('intento_temas')
+          .insert(themeIds.map(tema_id => ({ intento_id: intento.id, tema_id })));
+        if (themesError) {
+          await sb.from('intentos').delete().eq('id', intento.id);
+          throw themesError;
+        }
+      }
+      const sectionIds = [...new Set(activeQuestions.map(q => q.apartadoDbId).filter(Boolean))];
+      if (sectionIds.length) {
+        const { error: sectionsError } = await sb.from('intento_apartados')
+          .insert(sectionIds.map(apartado_id => ({ intento_id: intento.id, apartado_id })));
+        if (sectionsError) {
+          await sb.from('intentos').delete().eq('id', intento.id);
+          throw sectionsError;
+        }
+      }
 
       const respuestasRows = activeQuestions.map(q => {
         const answered = q.userAnswer !== null;
@@ -1118,14 +1303,11 @@
       const stats = { attempts: 0, byQuestion: {} };
       if (allIds.length === 0) return stats;
 
-      const { count: attemptCount } = await sb
-        .from('intentos').select('id', { count: 'exact', head: true }).eq('tema_id', TEMA_ID);
-      stats.attempts = attemptCount || 0;
-
       const { data: respRows, error } = await sb
-        .from('respuestas').select('pregunta_id,es_correcta').in('pregunta_id', allIds)
+        .from('respuestas').select('intento_id,pregunta_id,es_correcta').in('pregunta_id', allIds)
         .not('es_correcta', 'is', null);
       if (error) throw error;
+      stats.attempts = new Set((respRows || []).map(r => r.intento_id)).size;
 
       respRows.forEach(r => {
         if (!stats.byQuestion[r.pregunta_id]) {
@@ -1208,14 +1390,22 @@
     async function confirmClearErrorHistory() {
       document.getElementById('modal-title').textContent = '¿Borrar el historial de errores?';
       document.getElementById('modal-subtitle').textContent = 'Esta acción no se puede deshacer';
-      document.getElementById('modal-body').textContent = 'Se eliminará el registro de intentos y respuestas guardado en Supabase para el tema seleccionado. Los test que hagas a partir de ahora empezarán a registrar errores desde cero.';
+      document.getElementById('modal-body').textContent = 'Se eliminarán los intentos que contienen preguntas del tema o temas seleccionados. Esta acción no se puede deshacer.';
 
       const confirmBtn = document.getElementById('modal-confirm-btn');
       confirmBtn.textContent = 'Borrar historial';
       confirmBtn.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition shadow-sm';
       confirmBtn.onclick = async () => {
         try {
-          await sb.from('intentos').delete().eq('tema_id', TEMA_ID);
+          const questionIds = QUESTION_BANK.map(q => q._dbId);
+          const { data: linkedResponses, error: linkedError } = await sb
+            .from('respuestas').select('intento_id').in('pregunta_id', questionIds);
+          if (linkedError) throw linkedError;
+          const attemptIds = [...new Set((linkedResponses || []).map(r => r.intento_id))];
+          if (attemptIds.length) {
+            const { error: deleteError } = await sb.from('intentos').delete().in('id', attemptIds);
+            if (deleteError) throw deleteError;
+          }
         } catch (e) {
           console.error('No se pudo borrar el historial', e);
         }
@@ -1316,6 +1506,8 @@
      */
     let state = {
       selectedTopics: new Set(),
+      selectedThemeIds: new Set(),
+      testScope: 'single',
       selectionMode: 'full',
       questionCount: 'all',
       mode: 'exam', // 'exam' | 'study'
