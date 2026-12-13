@@ -819,6 +819,7 @@
     async function selectTheme(themeId) {
       state.testScope = 'single';
       state.selectedThemeIds = new Set([themeId]);
+      state.multiSelectionDirty = false;
       ACTIVE_THEME_IDS = [themeId];
       document.getElementById('scope-single').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
       document.getElementById('scope-multi').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
@@ -946,6 +947,7 @@
         all.onclick = () => {
           const allSelected = themes.every(t => state.selectedThemeIds.has(t.id));
           themes.forEach(t => allSelected ? state.selectedThemeIds.delete(t.id) : state.selectedThemeIds.add(t.id));
+          state.multiSelectionDirty = true;
           renderMultiThemeOptions();
           updateMultiThemeCount();
         };
@@ -961,6 +963,7 @@
           checkbox.onchange = () => {
             if (checkbox.checked) state.selectedThemeIds.add(theme.id);
             else state.selectedThemeIds.delete(theme.id);
+            state.multiSelectionDirty = true;
             updateMultiThemeCount();
           };
           const text = document.createElement('span');
@@ -1012,6 +1015,7 @@
         SUBTOPICS = combinedSections;
         QUESTION_BANK = combinedQuestions;
         ACTIVE_THEME_IDS = ids;
+        state.multiSelectionDirty = false;
         TEMA_ID = ids.length === 1 ? ids[0] : null;
         CURRENT_THEME = ids.length === 1 ? THEMES.find(t => t.id === ids[0]) : null;
         const selectedThemes = THEMES.filter(t => ids.includes(t.id));
@@ -1359,6 +1363,7 @@
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-quiz').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
+      document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-errors').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1509,6 +1514,7 @@
       selectedTopics: new Set(),
       selectedThemeIds: new Set(),
       testScope: 'single',
+      multiSelectionDirty: false,
       selectionMode: 'full',
       questionCount: 'all',
       mode: 'exam', // 'exam' | 'study'
@@ -1720,6 +1726,13 @@
      * START QUIZ ENGINE
      */
     function startQuizFromSetup() {
+      if (state.testScope === 'multi' && state.multiSelectionDirty) {
+        const alertBox = document.getElementById('setup-alert');
+        alertBox.textContent = 'Has cambiado los temas seleccionados. Pulsa «Cargar selección» antes de comenzar el test.';
+        alertBox.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';
+        alertBox.classList.remove('hidden');
+        return;
+      }
       if (state.selectionMode === 'sections' && state.selectedTopics.size === 0) {
         const alertBox = document.getElementById('setup-alert');
         alertBox.textContent = 'Selecciona al menos un apartado para comenzar.';
