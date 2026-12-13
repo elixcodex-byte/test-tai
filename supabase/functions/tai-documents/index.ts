@@ -146,7 +146,7 @@ Deno.serve(async (req: Request) => {
       const { data: document, error: documentError } = await admin.from("documentos").insert({
         tema_id: themeId,
         apartado_id: subtopicId,
-        titulo,
+        titulo: title,
         nombre_archivo: fileName,
         storage_path: path,
         sha256,
@@ -166,7 +166,7 @@ Deno.serve(async (req: Request) => {
       }
       const { error: sourceError } = await admin.from("fuentes_preguntas").insert({
         tipo: "apuntes",
-        titulo,
+        titulo: title,
         tema_id: themeId,
         apartado_id: subtopicId,
         nombre_archivo: fileName,
