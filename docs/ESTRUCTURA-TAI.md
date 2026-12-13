@@ -112,7 +112,7 @@ La clave de administración documental nunca se guarda en localStorage ni se inc
 ## Estado de desarrollo
 - La versión publicada debe seguir siendo utilizable.
 - La carga dinámica Bloque → Tema, los tests de varios temas/bloques, la selección por apartados y la biblioteca documental están preparados en la rama `feature/temario-dinamico-v2` y en el PR borrador correspondiente.
-- Edge Function desplegada: `tai-documents` (requiere configurar el secreto `TAI_DOCUMENT_UPLOAD_TOKEN` antes de usar la biblioteca).
+- Edge Function desplegada (versión 2): `tai-documents`; su código fuente está versionado en `supabase/functions/tai-documents/index.ts`. Requiere configurar el secreto `TAI_DOCUMENT_UPLOAD_TOKEN` antes de usar la biblioteca.
 - Se ha añadido un workflow de GitHub Actions en `main` para comprobar el HTML y la sintaxis de JavaScript en las actualizaciones del PR.
-- La interfaz todavía requiere validación real en navegador antes de integrar el PR y publicar los cambios.
+- El PR #2 ya está integrado en `main` y GitHub Pages conserva la URL de la plataforma. La comprobación estática de HTML/JavaScript del PR terminó correctamente; falta validación funcional real en navegador.
 - El siguiente trabajo de contenido depende de los PDF originales: revisar índice, tablas/esquemas/imágenes y solo entonces crear preguntas con página de referencia.
