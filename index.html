@@ -99,6 +99,7 @@
         <button id="btn-home-nav" onclick="goHomeConfirm()" class="hidden text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl transition border border-slate-700">
           Inicio / Configurar
         </button>
+        <button id="btn-documents-nav" onclick="openDocumentsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl transition border border-slate-700">Documentos</button>
         <button id="btn-errors-nav" onclick="openErrorsView()" class="relative inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl transition border border-slate-700">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
@@ -307,6 +308,80 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
               </svg>
             </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW DOCUMENTS: PRIVATE PDF LIBRARY ==================== -->
+    <section id="view-documents" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-6">
+          <div>
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100">Biblioteca privada</span>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-3">Documentos del temario</h1>
+            <p class="text-sm text-slate-600 mt-1 max-w-3xl">Sube los PDF originales. La plataforma los guardará en Supabase Storage y extraerá el texto página por página para poder buscarlo y preparar preguntas contrastadas.</p>
+          </div>
+          <span class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600">PDF · Máx. 100 MB</span>
+        </div>
+
+        <div id="docs-admin-locked" class="rounded-xl border border-amber-200 bg-amber-50 p-4 sm:p-5 space-y-3">
+          <div class="font-bold text-sm text-amber-900">Acceso de administración</div>
+          <p class="text-xs text-amber-800">Introduce la clave privada de subida que configuraremos en Supabase. Se mantendrá solo en esta pestaña y no se guardará en el navegador.</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="docs-admin-token" type="password" autocomplete="off" placeholder="Clave privada de documentos" class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+            <button type="button" onclick="connectDocumentsAdmin()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">Conectar</button>
+          </div>
+          <p id="docs-admin-message" class="text-xs text-amber-800" role="status">La clave todavía no está configurada.</p>
+        </div>
+
+        <div id="docs-admin-panel" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="rounded-xl border border-slate-200 p-5 space-y-4">
+              <div>
+                <h2 class="font-bold text-slate-900">Añadir un PDF</h2>
+                <p class="text-xs text-slate-500 mt-1">Selecciona el tema y, si corresponde, el apartado al que pertenece el documento.</p>
+              </div>
+              <label class="block text-xs font-semibold text-slate-600">Tema
+                <select id="docs-theme-select" onchange="loadDocumentSections()" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"></select>
+              </label>
+              <label class="block text-xs font-semibold text-slate-600">Apartado (opcional)
+                <select id="docs-section-select" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+                  <option value="">Documento de todo el tema</option>
+                </select>
+              </label>
+              <label class="block text-xs font-semibold text-slate-600">Nombre para identificar el documento
+                <input id="docs-title-input" type="text" maxlength="200" placeholder="Ej. Apuntes oficiales Tema 7" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+              </label>
+              <label class="block text-xs font-semibold text-slate-600">Archivo PDF
+                <input id="docs-file-input" type="file" accept="application/pdf,.pdf" class="mt-1.5 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-indigo-700 hover:file:bg-indigo-100">
+              </label>
+              <button id="docs-upload-button" type="button" onclick="uploadStudyPdf()" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-3 text-sm font-bold text-white">Subir y procesar PDF</button>
+              <div id="docs-upload-status" class="hidden rounded-lg p-3 text-xs" role="status"></div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
+              <h2 class="font-bold text-slate-900">¿Qué hace la plataforma?</h2>
+              <ol class="space-y-2 text-xs text-slate-600 list-decimal pl-5">
+                <li>Guarda el PDF original en un bucket privado de Supabase.</li>
+                <li>Extrae el texto conservando el número de cada página.</li>
+                <li>Registra el documento como fuente de apuntes para poder vincular preguntas con su procedencia.</li>
+                <li>Permite consultar y descargar el original desde esta biblioteca.</li>
+              </ol>
+              <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+                <strong>Importante:</strong> los PDF escaneados o las páginas con diagramas, tablas e imágenes pueden necesitar revisión visual u OCR. La extracción automática no sustituye la comprobación del original.
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-5">
+            <div class="flex items-center justify-between gap-3 mb-3">
+              <h2 class="font-bold text-slate-900">Documentos guardados</h2>
+              <button type="button" onclick="loadDocumentsList()" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900">Actualizar lista</button>
+            </div>
+            <div id="docs-list" class="space-y-2">
+              <div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Cargando documentos...</div>
+            </div>
           </div>
         </div>
       </div>
@@ -691,6 +766,7 @@
     let QUESTION_BANK = [];
     let TEMA_ID = null;
     let THEME_LOAD_TOKEN = 0;
+    let DOCUMENT_ADMIN_TOKEN = '';
 
     async function loadSyllabusFromSupabase() {
       const [blockResult, themeResult] = await Promise.all([
@@ -803,6 +879,212 @@
           explanation: q.explicacion
         };
       });
+    }
+
+    /**
+     * BIBLIOTECA DOCUMENTAL: la clave de administración vive solo en memoria.
+     */
+    function openDocumentsView() {
+      if (!document.getElementById('view-quiz').classList.contains('hidden')) return;
+      document.getElementById('view-setup').classList.add('hidden');
+      document.getElementById('view-results').classList.add('hidden');
+      document.getElementById('view-errors').classList.add('hidden');
+      document.getElementById('view-documents').classList.remove('hidden');
+      document.getElementById('btn-home-nav').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (DOCUMENT_ADMIN_TOKEN) {
+        document.getElementById('docs-admin-locked').classList.add('hidden');
+        document.getElementById('docs-admin-panel').classList.remove('hidden');
+        loadDocumentsList();
+      }
+    }
+
+    async function callDocumentService(payload) {
+      const response = await fetch(SUPABASE_URL + '/functions/v1/tai-documents', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_KEY,
+          'x-tai-admin-token': DOCUMENT_ADMIN_TOKEN
+        },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Error del servicio documental (' + response.status + ').');
+      return result;
+    }
+
+    async function connectDocumentsAdmin() {
+      const input = document.getElementById('docs-admin-token');
+      const message = document.getElementById('docs-admin-message');
+      const token = input.value.trim();
+      if (!token) {
+        message.textContent = 'Introduce la clave de administración.';
+        return;
+      }
+      DOCUMENT_ADMIN_TOKEN = token;
+      message.textContent = 'Comprobando acceso...';
+      try {
+        await callDocumentService({ action: 'list' });
+        document.getElementById('docs-admin-locked').classList.add('hidden');
+        document.getElementById('docs-admin-panel').classList.remove('hidden');
+        populateDocumentThemes();
+        await loadDocumentSections();
+        await loadDocumentsList();
+      } catch (error) {
+        DOCUMENT_ADMIN_TOKEN = '';
+        message.textContent = error.message;
+        input.value = '';
+      }
+    }
+
+    function populateDocumentThemes() {
+      const select = document.getElementById('docs-theme-select');
+      const orderedThemes = [...THEMES].sort((a, b) => {
+        const blockA = BLOCKS.find(x => x.id === a.bloque_id);
+        const blockB = BLOCKS.find(x => x.id === b.bloque_id);
+        return (blockA?.orden || 0) - (blockB?.orden || 0) || a.numero - b.numero;
+      });
+      select.innerHTML = orderedThemes.map(theme => {
+        const block = BLOCKS.find(x => x.id === theme.bloque_id);
+        return '<option value="' + theme.id + '">Bloque ' + (block?.orden || '') + ' · Tema ' + theme.numero + ' · ' + theme.nombre + '</option>';
+      }).join('');
+    }
+
+    async function loadDocumentSections() {
+      const themeId = Number(document.getElementById('docs-theme-select').value);
+      const select = document.getElementById('docs-section-select');
+      select.innerHTML = '<option value="">Documento de todo el tema</option>';
+      if (!themeId) return;
+      const { data, error } = await sb.from('apartados').select('id,codigo,nombre').eq('tema_id', themeId).order('orden');
+      if (error) throw error;
+      (data || []).forEach(section => {
+        const option = document.createElement('option');
+        option.value = section.id;
+        option.textContent = section.codigo + ' · ' + section.nombre;
+        select.appendChild(option);
+      });
+    }
+
+    function showDocumentUploadStatus(message, isError = false) {
+      const box = document.getElementById('docs-upload-status');
+      box.textContent = message;
+      box.className = 'rounded-lg border p-3 text-xs ' + (isError
+        ? 'border-rose-200 bg-rose-50 text-rose-800'
+        : 'border-indigo-200 bg-indigo-50 text-indigo-800');
+      box.classList.remove('hidden');
+    }
+
+    async function uploadStudyPdf() {
+      const fileInput = document.getElementById('docs-file-input');
+      const file = fileInput.files && fileInput.files[0];
+      const themeId = Number(document.getElementById('docs-theme-select').value);
+      const sectionValue = document.getElementById('docs-section-select').value;
+      const subtopicId = sectionValue ? Number(sectionValue) : null;
+      const titleInput = document.getElementById('docs-title-input');
+      const title = titleInput.value.trim() || (file ? file.name.replace(/\.pdf$/i, '') : 'Apuntes');
+      const button = document.getElementById('docs-upload-button');
+
+      if (!DOCUMENT_ADMIN_TOKEN) return showDocumentUploadStatus('Conecta primero la administración documental.', true);
+      if (!file) return showDocumentUploadStatus('Selecciona un archivo PDF.', true);
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return showDocumentUploadStatus('El archivo seleccionado no parece ser un PDF.', true);
+      if (file.size > 100 * 1024 * 1024) return showDocumentUploadStatus('El PDF supera el límite de 100 MB.', true);
+      if (!themeId) return showDocumentUploadStatus('Selecciona un tema.', true);
+
+      button.disabled = true;
+      button.textContent = 'Preparando subida...';
+      try {
+        const upload = await callDocumentService({
+          action: 'create-upload',
+          themeId,
+          subtopicId,
+          fileName: file.name
+        });
+        showDocumentUploadStatus('Subiendo el PDF original a Storage...');
+        const { error: uploadError } = await sb.storage.from('temario-pdfs')
+          .uploadToSignedUrl(upload.path, upload.token, file, { contentType: 'application/pdf', upsert: false });
+        if (uploadError) throw uploadError;
+
+        button.textContent = 'Extrayendo texto por páginas...';
+        showDocumentUploadStatus('PDF subido. Ahora estamos extrayendo el texto de cada página; puede tardar un poco.');
+        const processed = await callDocumentService({
+          action: 'process',
+          path: upload.path,
+          themeId,
+          subtopicId,
+          title,
+          fileName: file.name
+        });
+        const statusText = processed.status === 'extraido'
+          ? 'Documento guardado: ' + processed.totalPages + ' páginas; texto disponible en ' + processed.pagesWithText + ' páginas.'
+          : 'Documento guardado, pero no se ha detectado texto. Necesitará OCR o revisión manual.';
+        showDocumentUploadStatus(statusText);
+        fileInput.value = '';
+        titleInput.value = '';
+        await loadDocumentsList();
+      } catch (error) {
+        console.error('Error al subir el PDF', error);
+        showDocumentUploadStatus(error.message || 'No se pudo procesar el PDF.', true);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Subir y procesar PDF';
+      }
+    }
+
+    async function loadDocumentsList() {
+      const container = document.getElementById('docs-list');
+      if (!DOCUMENT_ADMIN_TOKEN) return;
+      container.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Consultando documentos...</div>';
+      try {
+        const result = await callDocumentService({ action: 'list' });
+        const docs = result.documents || [];
+        container.innerHTML = '';
+        if (!docs.length) {
+          container.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Todavía no hay PDF cargados. Cuando incorporemos los apuntes aparecerán aquí.</div>';
+          return;
+        }
+        docs.forEach(doc => {
+          const block = doc.temas?.bloques?.orden || '';
+          const theme = doc.temas ? 'Bloque ' + block + ' · Tema ' + doc.temas.numero + ' · ' + doc.temas.nombre : 'Tema';
+          const card = document.createElement('div');
+          card.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 p-4';
+          const info = document.createElement('div');
+          info.className = 'min-w-0';
+          const title = document.createElement('div');
+          title.className = 'font-bold text-sm text-slate-900';
+          title.textContent = doc.titulo || doc.nombre_archivo;
+          const detail = document.createElement('div');
+          detail.className = 'text-xs text-slate-500 mt-1';
+          detail.textContent = theme + ' · ' + (doc.total_paginas || '—') + ' páginas · ' + doc.estado_extraccion;
+          const filename = document.createElement('div');
+          filename.className = 'text-xs text-slate-400 mt-1 truncate';
+          filename.textContent = doc.nombre_archivo;
+          info.append(title, detail, filename);
+          const download = document.createElement('button');
+          download.type = 'button';
+          download.className = 'shrink-0 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
+          download.textContent = 'Descargar original';
+          download.onclick = () => downloadStudyPdf(doc.storage_path);
+          card.append(info, download);
+          container.appendChild(card);
+        });
+      } catch (error) {
+        container.innerHTML = '';
+        const msg = document.createElement('div');
+        msg.className = 'rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700';
+        msg.textContent = error.message || 'No se pudo cargar la biblioteca documental.';
+        container.appendChild(msg);
+      }
+    }
+
+    async function downloadStudyPdf(path) {
+      try {
+        const result = await callDocumentService({ action: 'download-url', path });
+        window.open(result.url, '_blank', 'noopener');
+      } catch (error) {
+        showDocumentUploadStatus(error.message || 'No se pudo generar el enlace de descarga.', true);
+      }
     }
 
     /**
@@ -1302,6 +1584,7 @@
       document.getElementById('view-results').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
+      document.getElementById('btn-documents-nav').classList.add('hidden');
 
       // Mode pill
       const modePill = document.getElementById('quiz-mode-pill');
@@ -1692,7 +1975,9 @@
       document.getElementById('view-quiz').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
       document.getElementById('view-errors').classList.add('hidden');
+      document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
+      document.getElementById('btn-documents-nav').classList.remove('hidden');
       refreshErrorsBadge();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
