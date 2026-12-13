@@ -818,6 +818,7 @@
 
     async function selectTheme(themeId) {
       state.testScope = 'single';
+      state.selectedThemeIds = new Set([themeId]);
       ACTIVE_THEME_IDS = [themeId];
       document.getElementById('scope-single').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
       document.getElementById('scope-multi').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
@@ -1304,12 +1305,12 @@
       if (allIds.length === 0) return stats;
 
       const { data: respRows, error } = await sb
-        .from('respuestas').select('intento_id,pregunta_id,es_correcta').in('pregunta_id', allIds)
-        .not('es_correcta', 'is', null);
+        .from('respuestas').select('intento_id,pregunta_id,es_correcta').in('pregunta_id', allIds);
       if (error) throw error;
       stats.attempts = new Set((respRows || []).map(r => r.intento_id)).size;
 
       respRows.forEach(r => {
+        if (r.es_correcta === null) return;
         if (!stats.byQuestion[r.pregunta_id]) {
           stats.byQuestion[r.pregunta_id] = { seen: 0, wrong: 0 };
         }
