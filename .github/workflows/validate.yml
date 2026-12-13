@@ -35,3 +35,10 @@ jobs:
           print(f"HTML parsed; found {len(inline_scripts)} inline script blocks.")
           PY
           node --check /tmp/tai-inline.js
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Check document Edge Function
+        run: deno check --no-lock supabase/functions/tai-documents/index.ts
