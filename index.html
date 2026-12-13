@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Test TCP/IP y OSI</title>
+<title>Plataforma de estudio TAI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -73,17 +73,17 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3 cursor-pointer" onclick="goHomeConfirm()">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shadow-inner font-extrabold text-lg tracking-tight">
-          T7
+          TAI
         </div>
         <div>
           <div class="flex items-center gap-2">
-            <span class="font-bold text-sm sm:text-base tracking-tight text-white">Oposiciones C1 TAI · Bloque IV</span>
+            <span class="font-bold text-sm sm:text-base tracking-tight text-white">Oposiciones C1 TAI · <span id="header-block-name">Bloque IV</span></span>
             <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
               Simulacro Oficial
             </span>
           </div>
           <p class="text-xs text-slate-400 truncate max-w-[230px] sm:max-w-md">
-            Modelo TCP/IP, Referencia OSI de ISO y Protocolos
+            <span id="header-theme-name">Tema 7</span>
           </p>
         </div>
       </div>
@@ -99,6 +99,7 @@
         <button id="btn-home-nav" onclick="goHomeConfirm()" class="hidden text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl transition border border-slate-700">
           Inicio / Configurar
         </button>
+        <button id="btn-documents-nav" onclick="openDocumentsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl transition border border-slate-700">Documentos</button>
         <button id="btn-errors-nav" onclick="openErrorsView()" class="relative inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl transition border border-slate-700">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
@@ -122,13 +123,13 @@
           <div class="space-y-2 max-w-3xl">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100">
               <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
-              Banco completo de 63 preguntas · 7 Subtemas oficiales
+              Banco de preguntas · Temario TAI completo
             </div>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Tema 7: El modelo TCP/IP y el modelo OSI de ISO
+            <h1 id="selected-theme-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+              Cargando temario...
             </h1>
             <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-              Entrena con preguntas de nivel examen oficial basadas íntegramente en los 7 apartados del temario. Elige entre <strong>corrección inmediata</strong> o <strong>simulacro oficial con penalización de 1/3 (-0,333 por fallo)</strong> y repasa únicamente tus preguntas falladas.
+              Selecciona cualquiera de los 33 temas de los cuatro bloques. Los apartados y las preguntas disponibles se cargarán según el tema elegido.
             </p>
           </div>
           <div class="flex flex-wrap sm:flex-nowrap gap-3 shrink-0">
@@ -137,8 +138,8 @@
               <div class="text-xs font-medium text-slate-500">Preguntas</div>
             </div>
             <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center min-w-[105px]">
-              <div class="text-2xl font-extrabold text-slate-800">7</div>
-              <div class="text-xs font-medium text-slate-500">Subtemas</div>
+              <div class="text-2xl font-extrabold text-slate-800" id="total-subtopics-count">7</div>
+              <div class="text-xs font-medium text-slate-500">Apartados</div>
             </div>
             <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5 text-center min-w-[105px]">
               <div class="text-2xl font-extrabold text-amber-700">-1/3</div>
@@ -154,10 +155,34 @@
         <!-- Left Column: Subtopic Selection (7 cols) -->
         <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col justify-between">
           <div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4 border-b border-slate-100">
+              <label class="block text-xs font-semibold text-slate-600">Bloque
+                <select id="block-selector" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"></select>
+              </label>
+              <label class="block text-xs font-semibold text-slate-600">Tema
+                <select id="theme-selector" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"></select>
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 py-4 border-b border-slate-100">
+              <span class="text-xs font-semibold text-slate-600 mr-1">Alcance del test</span>
+              <button type="button" id="scope-single" onclick="setTestScope('single')" class="px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white">Un tema</button>
+              <button type="button" id="scope-multi" onclick="setTestScope('multi')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Varios temas / bloque</button>
+            </div>
+            <div id="multi-theme-panel" class="hidden py-4 border-b border-slate-100 space-y-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Selecciona los temas que quieres incluir</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Puedes combinar temas de distintos bloques o seleccionar un bloque completo.</p>
+              </div>
+              <div id="multi-theme-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span id="multi-theme-count" class="text-xs text-slate-500">0 temas seleccionados</span>
+                <button type="button" onclick="applyMultiThemeSelection()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Cargar selección</button>
+              </div>
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
               <div>
-                <h2 class="text-lg font-bold text-slate-900">1. Selecciona los apartados del Tema 7</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Marca uno, varios o todos los subtemas disponibles</p>
+                <h2 class="text-lg font-bold text-slate-900">2. Selecciona los apartados</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Puedes hacer el tema completo o elegir apartados concretos</p>
               </div>
               <div class="flex items-center gap-2">
                 <button type="button" onclick="selectAllTopics(true)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
@@ -170,7 +195,11 @@
             </div>
 
             <!-- Subtopics List -->
-            <div id="subtopics-container" class="mt-4 space-y-2.5">
+            <div class="flex gap-2 mt-4 mb-3">
+              <button type="button" id="selection-full" onclick="setSelectionMode('full')" class="px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white">Tema completo</button>
+              <button type="button" id="selection-sections" onclick="setSelectionMode('sections')" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Por apartados</button>
+            </div>
+            <div id="subtopics-container" class="mt-4 space-y-2.5 hidden">
               <!-- Populated by JS -->
             </div>
           </div>
@@ -178,7 +207,7 @@
           <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-sm">
             <span class="text-slate-600 font-medium">Preguntas disponibles en selección:</span>
             <span id="available-questions-badge" class="px-3 py-1 rounded-full bg-indigo-600 text-white font-bold text-xs">
-              63 preguntas
+              Cargando...
             </span>
           </div>
         </div>
@@ -188,7 +217,7 @@
           <!-- Mode Selector Card -->
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">2. Modalidad del Test</h2>
+              <h2 class="text-lg font-bold text-slate-900">3. Modalidad del Test</h2>
               <p class="text-xs text-slate-500 mt-0.5">Elige cómo quieres evaluar tus respuestas</p>
             </div>
 
@@ -240,7 +269,7 @@
           <!-- Number of questions & Shuffle Card -->
           <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">3. Parámetros de Ejecución</h2>
+              <h2 class="text-lg font-bold text-slate-900">4. Parámetros de Ejecución</h2>
             </div>
 
             <!-- Question count pills -->
@@ -295,6 +324,80 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
               </svg>
             </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW DOCUMENTS: PRIVATE PDF LIBRARY ==================== -->
+    <section id="view-documents" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-6">
+          <div>
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100">Biblioteca privada</span>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-3">Documentos del temario</h1>
+            <p class="text-sm text-slate-600 mt-1 max-w-3xl">Sube los PDF originales. La plataforma los guardará en Supabase Storage y extraerá el texto página por página para poder buscarlo y preparar preguntas contrastadas.</p>
+          </div>
+          <span class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600">PDF · Máx. 100 MB</span>
+        </div>
+
+        <div id="docs-admin-locked" class="rounded-xl border border-amber-200 bg-amber-50 p-4 sm:p-5 space-y-3">
+          <div class="font-bold text-sm text-amber-900">Acceso de administración</div>
+          <p class="text-xs text-amber-800">Introduce la clave privada de subida que configuraremos en Supabase. Se mantendrá solo en esta pestaña y no se guardará en el navegador.</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="docs-admin-token" type="password" autocomplete="off" placeholder="Clave privada de documentos" class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+            <button type="button" onclick="connectDocumentsAdmin()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">Conectar</button>
+          </div>
+          <p id="docs-admin-message" class="text-xs text-amber-800" role="status">La clave todavía no está configurada.</p>
+        </div>
+
+        <div id="docs-admin-panel" class="hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="rounded-xl border border-slate-200 p-5 space-y-4">
+              <div>
+                <h2 class="font-bold text-slate-900">Añadir un PDF</h2>
+                <p class="text-xs text-slate-500 mt-1">Selecciona el tema y, si corresponde, el apartado al que pertenece el documento.</p>
+              </div>
+              <label class="block text-xs font-semibold text-slate-600">Tema
+                <select id="docs-theme-select" onchange="loadDocumentSections()" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"></select>
+              </label>
+              <label class="block text-xs font-semibold text-slate-600">Apartado (opcional)
+                <select id="docs-section-select" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+                  <option value="">Documento de todo el tema</option>
+                </select>
+              </label>
+              <label class="block text-xs font-semibold text-slate-600">Nombre para identificar el documento
+                <input id="docs-title-input" type="text" maxlength="200" placeholder="Ej. Apuntes oficiales Tema 7" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+              </label>
+              <label class="block text-xs font-semibold text-slate-600">Archivo PDF
+                <input id="docs-file-input" type="file" accept="application/pdf,.pdf" class="mt-1.5 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-indigo-700 hover:file:bg-indigo-100">
+              </label>
+              <button id="docs-upload-button" type="button" onclick="uploadStudyPdf()" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-3 text-sm font-bold text-white">Subir y procesar PDF</button>
+              <div id="docs-upload-status" class="hidden rounded-lg p-3 text-xs" role="status"></div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
+              <h2 class="font-bold text-slate-900">¿Qué hace la plataforma?</h2>
+              <ol class="space-y-2 text-xs text-slate-600 list-decimal pl-5">
+                <li>Guarda el PDF original en un bucket privado de Supabase.</li>
+                <li>Extrae el texto conservando el número de cada página.</li>
+                <li>Registra el documento como fuente de apuntes para poder vincular preguntas con su procedencia.</li>
+                <li>Permite consultar y descargar el original desde esta biblioteca.</li>
+              </ol>
+              <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
+                <strong>Importante:</strong> los PDF escaneados o las páginas con diagramas, tablas e imágenes pueden necesitar revisión visual u OCR. La extracción automática no sustituye la comprobación del original.
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-5">
+            <div class="flex items-center justify-between gap-3 mb-3">
+              <h2 class="font-bold text-slate-900">Documentos guardados</h2>
+              <button type="button" onclick="loadDocumentsList()" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900">Actualizar lista</button>
+            </div>
+            <div id="docs-list" class="space-y-2">
+              <div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Cargando documentos...</div>
+            </div>
           </div>
         </div>
       </div>
@@ -431,7 +534,7 @@
               Resultados · Simulacro Oficial
             </span>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
-              Informe de Evaluación · Tema 7
+              Informe de Evaluación · <span id="results-theme-name">Tema seleccionado</span>
             </h1>
             <p class="text-sm text-slate-500 mt-1" id="res-time-taken">
               Tiempo empleado: 00:00 · Fórmula aplicada: Acierto (+1) | Fallo (-1/3) | Blanco (0)
@@ -511,7 +614,7 @@
       <!-- Subtopic Performance Breakdown -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
         <h2 class="text-lg font-bold text-slate-900 mb-1">Rendimiento por Subtema</h2>
-        <p class="text-xs text-slate-500 mb-5">Identifica qué apartados del Tema 7 necesitas reforzar</p>
+        <p class="text-xs text-slate-500 mb-5">Identifica qué apartados necesitas reforzar en el tema seleccionado</p>
         <div id="subtopic-breakdown-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- Populated by JS -->
         </div>
@@ -557,7 +660,7 @@
             <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-100 mb-2">
               Hoja de Repaso
             </span>
-            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Errores Frecuentes · Tema 7</h1>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Errores Frecuentes · <span id="errors-theme-name">Tema seleccionado</span></h1>
             <p class="text-sm text-slate-500 mt-1">
               Registro acumulado de todos tus intentos en este navegador, ordenado por las preguntas que más fallas.
             </p>
@@ -657,7 +760,7 @@
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-4 mt-12">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>Simulacro C1 TAI · Bloque IV: Sistemas y Comunicaciones · Tema 7</span>
+      <span>Plataforma de estudio C1 TAI · Temario completo</span>
       <span>Fórmula oficial: Acierto (+1) · Fallo (-1/3) · Blanco (0)</span>
     </div>
   </footer>
@@ -670,18 +773,90 @@
      */
     const SUPABASE_URL = 'https://jjneavehwdeihqyqyrmj.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_giN9FmbfO4-PJj-VhoZQCg_sgk_0KW2';
-    const TEMA_NUMERO = 7;
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    let BLOCKS = [];
+    let THEMES = [];
+    let CURRENT_THEME = null;
     let SUBTOPICS = [];
     let QUESTION_BANK = [];
     let TEMA_ID = null;
+    let THEME_LOAD_TOKEN = 0;
+    let DOCUMENT_ADMIN_TOKEN = '';
+    let ACTIVE_THEME_IDS = [];
 
-    async function loadQuestionBankFromSupabase() {
+    async function loadSyllabusFromSupabase() {
+      const [blockResult, themeResult] = await Promise.all([
+        sb.from('bloques').select('id,nombre,orden').order('orden'),
+        sb.from('temas').select('id,bloque_id,numero,nombre,orden').order('orden')
+      ]);
+      if (blockResult.error) throw new Error('Error cargando bloques: ' + blockResult.error.message);
+      if (themeResult.error) throw new Error('Error cargando temas: ' + themeResult.error.message);
+      BLOCKS = blockResult.data || []; THEMES = themeResult.data || [];
+      const blockSelect = document.getElementById('block-selector');
+      blockSelect.innerHTML = BLOCKS.map(b => '<option value="' + b.id + '">' + b.nombre + '</option>').join('');
+      const initialTheme = THEMES.find(t => t.numero === 7 && BLOCKS.find(b => b.id === t.bloque_id && b.orden === 4)) || THEMES[0];
+      if (!initialTheme) throw new Error('No hay temas cargados en Supabase.');
+      blockSelect.value = String(initialTheme.bloque_id);
+      renderThemeOptions(initialTheme.id);
+      blockSelect.addEventListener('change', () => {
+        const firstTheme = THEMES.find(t => String(t.bloque_id) === blockSelect.value);
+        renderThemeOptions(firstTheme ? firstTheme.id : null);
+        if (firstTheme) selectTheme(firstTheme.id);
+      });
+      document.getElementById('theme-selector').addEventListener('change', e => selectTheme(Number(e.target.value)));
+      await loadQuestionBankFromSupabase(initialTheme.id);
+    }
+
+    function renderThemeOptions(selectedId) {
+      const blockId = Number(document.getElementById('block-selector').value);
+      const options = THEMES.filter(t => t.bloque_id === blockId);
+      const select = document.getElementById('theme-selector');
+      select.innerHTML = options.map(t => '<option value="' + t.id + '">Tema ' + t.numero + ' · ' + t.nombre + '</option>').join('');
+      if (selectedId) select.value = String(selectedId);
+    }
+
+    async function selectTheme(themeId) {
+      state.testScope = 'single';
+      state.selectedThemeIds = new Set([themeId]);
+      state.multiSelectionDirty = false;
+      ACTIVE_THEME_IDS = [themeId];
+      document.getElementById('scope-single').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+      document.getElementById('scope-multi').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      document.getElementById('multi-theme-panel').classList.add('hidden');
+      const loadToken = ++THEME_LOAD_TOKEN;
+      QUESTION_BANK = []; SUBTOPICS = []; state.selectedTopics.clear();
+      const alertBox = document.getElementById('setup-alert');
+      alertBox.textContent = 'Cargando preguntas del tema seleccionado...';
+      alertBox.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-medium';
+      alertBox.classList.remove('hidden');
+      try {
+        await loadQuestionBankFromSupabase(themeId);
+        if (loadToken !== THEME_LOAD_TOKEN) return;
+        state.selectedTopics = new Set(SUBTOPICS.map(s => s.id));
+        renderSubtopicCheckboxes(); setSelectionMode('full'); updateAvailableCount();
+        await refreshErrorsBadge().catch(e => console.warn('No se pudo actualizar el contador de errores', e));
+        document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
+        document.getElementById('total-subtopics-count').textContent = SUBTOPICS.length;
+        alertBox.classList.add('hidden');
+      } catch (e) {
+        if (loadToken !== THEME_LOAD_TOKEN) return;
+        console.error(e); alertBox.textContent = 'No se pudieron cargar las preguntas de este tema: ' + e.message;
+        alertBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+      }
+    }
+
+    async function loadQuestionBankFromSupabase(themeId) {
       const { data: temaRow, error: temaErr } = await sb
-        .from('temas').select('id').eq('numero', TEMA_NUMERO).eq('bloque_id', 1).single();
-      if (temaErr || !temaRow) throw new Error('No se encontró el Tema ' + TEMA_NUMERO + ' en Supabase: ' + (temaErr ? temaErr.message : ''));
-      TEMA_ID = temaRow.id;
+        .from('temas').select('id,bloque_id,numero,nombre').eq('id', themeId).single();
+      if (temaErr || !temaRow) throw new Error('No se encontró el tema seleccionado: ' + (temaErr ? temaErr.message : ''));
+      TEMA_ID = temaRow.id; CURRENT_THEME = temaRow;
+      const block = BLOCKS.find(b => b.id === temaRow.bloque_id);
+      document.getElementById('selected-theme-title').textContent = 'Tema ' + temaRow.numero + ': ' + temaRow.nombre;
+      document.getElementById('header-block-name').textContent = block ? block.nombre : 'TAI';
+      document.getElementById('header-theme-name').textContent = 'Tema ' + temaRow.numero;
+      document.getElementById('errors-theme-name').textContent = 'Tema ' + temaRow.numero;
+      document.getElementById('results-theme-name').textContent = 'Tema ' + temaRow.numero;
 
       const { data: apRows, error: apErr } = await sb
         .from('apartados').select('id,codigo,nombre,descripcion')
@@ -693,10 +868,13 @@
       apRows.forEach(a => { apById[a.id] = a; });
 
       const apIds = apRows.map(a => a.id);
-      const { data: qRows, error: qErr } = await sb
-        .from('preguntas').select('id,apartado_id,enunciado,explicacion')
-        .in('apartado_id', apIds).eq('activa', true);
-      if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
+      let qRows = [];
+      if (apIds.length) {
+        const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion')
+          .in('apartado_id', apIds).eq('activa', true);
+        if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
+        qRows = data || [];
+      }
 
       const qIds = qRows.map(q => q.id);
       let optRows = [];
@@ -718,6 +896,7 @@
           id: 'q-' + q.id,
           _dbId: q.id,
           subtopic: apById[q.apartado_id].codigo,
+          apartadoDbId: q.apartado_id,
           question: q.enunciado,
           options: opts.map(o => o.texto),
           optionIds: opts.map(o => o.id),
@@ -728,14 +907,385 @@
     }
 
     /**
+     * TESTS DE VARIOS TEMAS Y BLOQUES
+     */
+    function setTestScope(scope) {
+      if (scope === 'single') {
+        const themeId = Number(document.getElementById('theme-selector').value);
+        selectTheme(themeId);
+        return;
+      }
+      state.testScope = 'multi';
+      document.getElementById('scope-single').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      document.getElementById('scope-multi').className = 'px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white';
+      document.getElementById('multi-theme-panel').classList.remove('hidden');
+      if (state.selectedThemeIds.size === 0) {
+        const currentId = Number(document.getElementById('theme-selector').value);
+        if (currentId) state.selectedThemeIds.add(currentId);
+      }
+      renderMultiThemeOptions();
+      updateMultiThemeCount();
+    }
+
+    function renderMultiThemeOptions() {
+      const container = document.getElementById('multi-theme-options');
+      container.innerHTML = '';
+      BLOCKS.forEach(block => {
+        const themes = THEMES.filter(theme => theme.bloque_id === block.id).sort((a,b) => a.numero-b.numero);
+        if (!themes.length) return;
+        const group = document.createElement('div');
+        group.className = 'rounded-xl border border-slate-200 p-3 space-y-2';
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between gap-2';
+        const title = document.createElement('span');
+        title.className = 'text-xs font-bold text-slate-700';
+        title.textContent = block.nombre;
+        const all = document.createElement('button');
+        all.type = 'button';
+        all.className = 'text-[11px] font-semibold text-indigo-700 hover:text-indigo-900';
+        all.textContent = 'Seleccionar bloque';
+        all.onclick = () => {
+          const allSelected = themes.every(t => state.selectedThemeIds.has(t.id));
+          themes.forEach(t => allSelected ? state.selectedThemeIds.delete(t.id) : state.selectedThemeIds.add(t.id));
+          state.multiSelectionDirty = true;
+          renderMultiThemeOptions();
+          updateMultiThemeCount();
+        };
+        header.append(title, all);
+        group.appendChild(header);
+        themes.forEach(theme => {
+          const label = document.createElement('label');
+          label.className = 'flex items-start gap-2 text-xs text-slate-700 cursor-pointer';
+          const checkbox = document.createElement('input');
+          checkbox.type = 'checkbox';
+          checkbox.checked = state.selectedThemeIds.has(theme.id);
+          checkbox.className = 'mt-0.5 rounded border-slate-300 text-indigo-600';
+          checkbox.onchange = () => {
+            if (checkbox.checked) state.selectedThemeIds.add(theme.id);
+            else state.selectedThemeIds.delete(theme.id);
+            state.multiSelectionDirty = true;
+            updateMultiThemeCount();
+          };
+          const text = document.createElement('span');
+          text.textContent = 'Tema ' + theme.numero + ' · ' + theme.nombre;
+          label.append(checkbox, text);
+          group.appendChild(label);
+        });
+        container.appendChild(group);
+      });
+    }
+
+    function updateMultiThemeCount() {
+      const count = state.selectedThemeIds.size;
+      document.getElementById('multi-theme-count').textContent = count + ' tema' + (count === 1 ? '' : 's') + ' seleccionado' + (count === 1 ? '' : 's');
+    }
+
+    async function applyMultiThemeSelection() {
+      const ids = [...state.selectedThemeIds];
+      const alertBox = document.getElementById('setup-alert');
+      if (!ids.length) {
+        alertBox.textContent = 'Selecciona al menos un tema para preparar el test.';
+        alertBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+      const loadToken = ++THEME_LOAD_TOKEN;
+      alertBox.textContent = 'Cargando preguntas de ' + ids.length + ' temas...';
+      alertBox.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-medium';
+      alertBox.classList.remove('hidden');
+      const combinedSections = [];
+      const combinedQuestions = [];
+      try {
+        for (const id of ids) {
+          await loadQuestionBankFromSupabase(id);
+          const theme = THEMES.find(t => t.id === id);
+          const prefix = 't' + id + ':';
+          SUBTOPICS.forEach(section => combinedSections.push({
+            ...section,
+            id: prefix + section.id,
+            title: 'T' + theme.numero + ' · ' + section.title
+          }));
+          QUESTION_BANK.forEach(question => combinedQuestions.push({
+            ...question,
+            subtopic: prefix + question.subtopic,
+            temaId: id
+          }));
+        }
+        if (loadToken !== THEME_LOAD_TOKEN) return;
+        SUBTOPICS = combinedSections;
+        QUESTION_BANK = combinedQuestions;
+        ACTIVE_THEME_IDS = ids;
+        state.multiSelectionDirty = false;
+        TEMA_ID = ids.length === 1 ? ids[0] : null;
+        CURRENT_THEME = ids.length === 1 ? THEMES.find(t => t.id === ids[0]) : null;
+        const selectedThemes = THEMES.filter(t => ids.includes(t.id));
+        const blockIds = [...new Set(selectedThemes.map(t => t.bloque_id))];
+        const blockNames = blockIds.map(id => BLOCKS.find(b => b.id === id)?.nombre || '').filter(Boolean);
+        document.getElementById('selected-theme-title').textContent = ids.length === 1
+          ? 'Tema ' + selectedThemes[0].numero + ': ' + selectedThemes[0].nombre
+          : 'Test de ' + ids.length + ' temas';
+        document.getElementById('header-block-name').textContent = blockNames.length === 1 ? blockNames[0] : 'Varios bloques';
+        document.getElementById('header-theme-name').textContent = ids.length === 1 ? 'Tema ' + selectedThemes[0].numero : ids.length + ' temas seleccionados';
+        document.getElementById('errors-theme-name').textContent = ids.length === 1 ? 'Tema ' + selectedThemes[0].numero : ids.length + ' temas';
+        document.getElementById('results-theme-name').textContent = ids.length === 1 ? 'Tema ' + selectedThemes[0].numero : ids.length + ' temas';
+        state.selectedTopics = new Set(SUBTOPICS.map(s => s.id));
+        renderSubtopicCheckboxes();
+        setSelectionMode('full');
+        document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
+        document.getElementById('total-subtopics-count').textContent = SUBTOPICS.length;
+        updateAvailableCount();
+        await refreshErrorsBadge();
+        alertBox.classList.add('hidden');
+      } catch (error) {
+        if (loadToken !== THEME_LOAD_TOKEN) return;
+        console.error(error);
+        alertBox.textContent = 'No se pudieron cargar los temas seleccionados: ' + error.message;
+        alertBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+      }
+    }
+
+    /**
+     * BIBLIOTECA DOCUMENTAL: la clave de administración vive solo en memoria.
+     */
+    function openDocumentsView() {
+      if (!document.getElementById('view-quiz').classList.contains('hidden')) return;
+      document.getElementById('view-setup').classList.add('hidden');
+      document.getElementById('view-results').classList.add('hidden');
+      document.getElementById('view-errors').classList.add('hidden');
+      document.getElementById('view-documents').classList.remove('hidden');
+      document.getElementById('btn-home-nav').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (DOCUMENT_ADMIN_TOKEN) {
+        document.getElementById('docs-admin-locked').classList.add('hidden');
+        document.getElementById('docs-admin-panel').classList.remove('hidden');
+        loadDocumentsList();
+      }
+    }
+
+    async function callDocumentService(payload) {
+      const response = await fetch(SUPABASE_URL + '/functions/v1/tai-documents', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + SUPABASE_KEY,
+          'x-tai-admin-token': DOCUMENT_ADMIN_TOKEN
+        },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Error del servicio documental (' + response.status + ').');
+      return result;
+    }
+
+    async function connectDocumentsAdmin() {
+      const input = document.getElementById('docs-admin-token');
+      const message = document.getElementById('docs-admin-message');
+      const token = input.value.trim();
+      if (!token) {
+        message.textContent = 'Introduce la clave de administración.';
+        return;
+      }
+      DOCUMENT_ADMIN_TOKEN = token;
+      message.textContent = 'Comprobando acceso...';
+      try {
+        await callDocumentService({ action: 'list' });
+        document.getElementById('docs-admin-locked').classList.add('hidden');
+        document.getElementById('docs-admin-panel').classList.remove('hidden');
+        populateDocumentThemes();
+        await loadDocumentSections();
+        await loadDocumentsList();
+      } catch (error) {
+        DOCUMENT_ADMIN_TOKEN = '';
+        message.textContent = error.message;
+        input.value = '';
+      }
+    }
+
+    function populateDocumentThemes() {
+      const select = document.getElementById('docs-theme-select');
+      const orderedThemes = [...THEMES].sort((a, b) => {
+        const blockA = BLOCKS.find(x => x.id === a.bloque_id);
+        const blockB = BLOCKS.find(x => x.id === b.bloque_id);
+        return (blockA?.orden || 0) - (blockB?.orden || 0) || a.numero - b.numero;
+      });
+      select.innerHTML = orderedThemes.map(theme => {
+        const block = BLOCKS.find(x => x.id === theme.bloque_id);
+        return '<option value="' + theme.id + '">Bloque ' + (block?.orden || '') + ' · Tema ' + theme.numero + ' · ' + theme.nombre + '</option>';
+      }).join('');
+    }
+
+    async function loadDocumentSections() {
+      const themeId = Number(document.getElementById('docs-theme-select').value);
+      const select = document.getElementById('docs-section-select');
+      select.innerHTML = '<option value="">Documento de todo el tema</option>';
+      if (!themeId) return;
+      const { data, error } = await sb.from('apartados').select('id,codigo,nombre').eq('tema_id', themeId).order('orden');
+      if (error) throw error;
+      (data || []).forEach(section => {
+        const option = document.createElement('option');
+        option.value = section.id;
+        option.textContent = section.codigo + ' · ' + section.nombre;
+        select.appendChild(option);
+      });
+    }
+
+    function showDocumentUploadStatus(message, isError = false) {
+      const box = document.getElementById('docs-upload-status');
+      box.textContent = message;
+      box.className = 'rounded-lg border p-3 text-xs ' + (isError
+        ? 'border-rose-200 bg-rose-50 text-rose-800'
+        : 'border-indigo-200 bg-indigo-50 text-indigo-800');
+      box.classList.remove('hidden');
+    }
+
+    async function uploadStudyPdf() {
+      const fileInput = document.getElementById('docs-file-input');
+      const file = fileInput.files && fileInput.files[0];
+      const themeId = Number(document.getElementById('docs-theme-select').value);
+      const sectionValue = document.getElementById('docs-section-select').value;
+      const subtopicId = sectionValue ? Number(sectionValue) : null;
+      const titleInput = document.getElementById('docs-title-input');
+      const title = titleInput.value.trim() || (file ? file.name.replace(/\.pdf$/i, '') : 'Apuntes');
+      const button = document.getElementById('docs-upload-button');
+
+      if (!DOCUMENT_ADMIN_TOKEN) return showDocumentUploadStatus('Conecta primero la administración documental.', true);
+      if (!file) return showDocumentUploadStatus('Selecciona un archivo PDF.', true);
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return showDocumentUploadStatus('El archivo seleccionado no parece ser un PDF.', true);
+      if (file.size > 100 * 1024 * 1024) return showDocumentUploadStatus('El PDF supera el límite de 100 MB.', true);
+      if (!themeId) return showDocumentUploadStatus('Selecciona un tema.', true);
+
+      button.disabled = true;
+      button.textContent = 'Preparando subida...';
+      try {
+        const upload = await callDocumentService({
+          action: 'create-upload',
+          themeId,
+          subtopicId,
+          fileName: file.name
+        });
+        showDocumentUploadStatus('Subiendo el PDF original a Storage...');
+        const { error: uploadError } = await sb.storage.from('temario-pdfs')
+          .uploadToSignedUrl(upload.path, upload.token, file, { contentType: 'application/pdf', upsert: false });
+        if (uploadError) throw uploadError;
+
+        button.textContent = 'Extrayendo texto por páginas...';
+        showDocumentUploadStatus('PDF subido. Ahora estamos extrayendo el texto de cada página; puede tardar un poco.');
+        const processed = await callDocumentService({
+          action: 'process',
+          path: upload.path,
+          themeId,
+          subtopicId,
+          title,
+          fileName: file.name
+        });
+        const statusText = processed.status === 'extraido'
+          ? 'Documento guardado: ' + processed.totalPages + ' páginas; texto disponible en ' + processed.pagesWithText + ' páginas.'
+          : 'Documento guardado, pero no se ha detectado texto. Necesitará OCR o revisión manual.';
+        showDocumentUploadStatus(statusText);
+        fileInput.value = '';
+        titleInput.value = '';
+        await loadDocumentsList();
+      } catch (error) {
+        console.error('Error al subir el PDF', error);
+        showDocumentUploadStatus(error.message || 'No se pudo procesar el PDF.', true);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Subir y procesar PDF';
+      }
+    }
+
+    async function loadDocumentsList() {
+      const container = document.getElementById('docs-list');
+      if (!DOCUMENT_ADMIN_TOKEN) return;
+      container.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Consultando documentos...</div>';
+      try {
+        const result = await callDocumentService({ action: 'list' });
+        const docs = result.documents || [];
+        container.innerHTML = '';
+        if (!docs.length) {
+          container.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Todavía no hay PDF cargados. Cuando incorporemos los apuntes aparecerán aquí.</div>';
+          return;
+        }
+        docs.forEach(doc => {
+          const block = doc.temas?.bloques?.orden || '';
+          const theme = doc.temas ? 'Bloque ' + block + ' · Tema ' + doc.temas.numero + ' · ' + doc.temas.nombre : 'Tema';
+          const card = document.createElement('div');
+          card.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 p-4';
+          const info = document.createElement('div');
+          info.className = 'min-w-0';
+          const title = document.createElement('div');
+          title.className = 'font-bold text-sm text-slate-900';
+          title.textContent = doc.titulo || doc.nombre_archivo;
+          const detail = document.createElement('div');
+          detail.className = 'text-xs text-slate-500 mt-1';
+          detail.textContent = theme + ' · ' + (doc.total_paginas || '—') + ' páginas · ' + doc.estado_extraccion;
+          const filename = document.createElement('div');
+          filename.className = 'text-xs text-slate-400 mt-1 truncate';
+          filename.textContent = doc.nombre_archivo;
+          info.append(title, detail, filename);
+          const download = document.createElement('button');
+          download.type = 'button';
+          download.className = 'shrink-0 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
+          download.textContent = 'Descargar original';
+          download.onclick = () => downloadStudyPdf(doc.storage_path);
+          card.append(info, download);
+          container.appendChild(card);
+        });
+      } catch (error) {
+        container.innerHTML = '';
+        const msg = document.createElement('div');
+        msg.className = 'rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700';
+        msg.textContent = error.message || 'No se pudo cargar la biblioteca documental.';
+        container.appendChild(msg);
+      }
+    }
+
+    async function downloadStudyPdf(path) {
+      try {
+        const result = await callDocumentService({ action: 'download-url', path });
+        window.open(result.url, '_blank', 'noopener');
+      } catch (error) {
+        showDocumentUploadStatus(error.message || 'No se pudo generar el enlace de descarga.', true);
+      }
+    }
+
+    /**
      * REGISTRO DE ERRORES EN SUPABASE (compartido entre dispositivos)
      */
     async function saveAttemptToSupabase(activeQuestions, modo, notaSobre10, tiempoSeg) {
+      const themeIds = ACTIVE_THEME_IDS.length ? ACTIVE_THEME_IDS : (TEMA_ID ? [TEMA_ID] : []);
+      const selectedThemes = THEMES.filter(t => themeIds.includes(t.id));
+      const blockIds = [...new Set(selectedThemes.map(t => t.bloque_id))];
       const { data: intento, error: intentoErr } = await sb
         .from('intentos')
-        .insert({ modo, tema_id: TEMA_ID, nota_sobre_10: notaSobre10, tiempo_seg: tiempoSeg })
+        .insert({
+          modo,
+          tema_id: themeIds.length === 1 ? themeIds[0] : null,
+          bloque_id: blockIds.length === 1 ? blockIds[0] : null,
+          nota_sobre_10: notaSobre10,
+          tiempo_seg: tiempoSeg
+        })
         .select('id').single();
       if (intentoErr) throw intentoErr;
+
+      if (themeIds.length) {
+        const { error: themesError } = await sb.from('intento_temas')
+          .insert(themeIds.map(tema_id => ({ intento_id: intento.id, tema_id })));
+        if (themesError) {
+          await sb.from('intentos').delete().eq('id', intento.id);
+          throw themesError;
+        }
+      }
+      const sectionIds = [...new Set(activeQuestions.map(q => q.apartadoDbId).filter(Boolean))];
+      if (sectionIds.length) {
+        const { error: sectionsError } = await sb.from('intento_apartados')
+          .insert(sectionIds.map(apartado_id => ({ intento_id: intento.id, apartado_id })));
+        if (sectionsError) {
+          await sb.from('intentos').delete().eq('id', intento.id);
+          throw sectionsError;
+        }
+      }
 
       const respuestasRows = activeQuestions.map(q => {
         const answered = q.userAnswer !== null;
@@ -758,16 +1308,13 @@
       const stats = { attempts: 0, byQuestion: {} };
       if (allIds.length === 0) return stats;
 
-      const { count: attemptCount } = await sb
-        .from('intentos').select('id', { count: 'exact', head: true }).eq('tema_id', TEMA_ID);
-      stats.attempts = attemptCount || 0;
-
       const { data: respRows, error } = await sb
-        .from('respuestas').select('pregunta_id,es_correcta').in('pregunta_id', allIds)
-        .not('es_correcta', 'is', null);
+        .from('respuestas').select('intento_id,pregunta_id,es_correcta').in('pregunta_id', allIds);
       if (error) throw error;
+      stats.attempts = new Set((respRows || []).map(r => r.intento_id)).size;
 
       respRows.forEach(r => {
+        if (r.es_correcta === null) return;
         if (!stats.byQuestion[r.pregunta_id]) {
           stats.byQuestion[r.pregunta_id] = { seen: 0, wrong: 0 };
         }
@@ -816,6 +1363,7 @@
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-quiz').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
+      document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-errors').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -848,14 +1396,22 @@
     async function confirmClearErrorHistory() {
       document.getElementById('modal-title').textContent = '¿Borrar el historial de errores?';
       document.getElementById('modal-subtitle').textContent = 'Esta acción no se puede deshacer';
-      document.getElementById('modal-body').textContent = 'Se eliminará el registro de intentos y respuestas guardado en Supabase para el Tema 7. Los test que hagas a partir de ahora empezarán a registrar errores desde cero.';
+      document.getElementById('modal-body').textContent = 'Se eliminarán los intentos que contienen preguntas del tema o temas seleccionados. Esta acción no se puede deshacer.';
 
       const confirmBtn = document.getElementById('modal-confirm-btn');
       confirmBtn.textContent = 'Borrar historial';
       confirmBtn.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition shadow-sm';
       confirmBtn.onclick = async () => {
         try {
-          await sb.from('intentos').delete().eq('tema_id', TEMA_ID);
+          const questionIds = QUESTION_BANK.map(q => q._dbId);
+          const { data: linkedResponses, error: linkedError } = await sb
+            .from('respuestas').select('intento_id').in('pregunta_id', questionIds);
+          if (linkedError) throw linkedError;
+          const attemptIds = [...new Set((linkedResponses || []).map(r => r.intento_id))];
+          if (attemptIds.length) {
+            const { error: deleteError } = await sb.from('intentos').delete().in('id', attemptIds);
+            if (deleteError) throw deleteError;
+          }
         } catch (e) {
           console.error('No se pudo borrar el historial', e);
         }
@@ -955,7 +1511,11 @@
      * APPLICATION STATE
      */
     let state = {
-      selectedTopics: new Set(['01', '02', '03', '04', '05', '06', '07']),
+      selectedTopics: new Set(),
+      selectedThemeIds: new Set(),
+      testScope: 'single',
+      multiSelectionDirty: false,
+      selectionMode: 'full',
       questionCount: 'all',
       mode: 'exam', // 'exam' | 'study'
       shuffleQuestions: true,
@@ -987,7 +1547,7 @@
         loadingBox.className = 'p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-medium';
         loadingBox.classList.remove('hidden');
 
-        await loadQuestionBankFromSupabase();
+        await loadSyllabusFromSupabase();
 
         loadingBox.classList.add('hidden');
         loadingBox.className = 'hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
@@ -1004,6 +1564,7 @@
       document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
       state.selectedTopics = new Set(SUBTOPICS.map(s => s.id));
       renderSubtopicCheckboxes();
+      setSelectionMode('full');
       updateAvailableCount();
       updateModeCards();
       setQuestionCount('all');
@@ -1033,6 +1594,10 @@
     function renderSubtopicCheckboxes() {
       const container = document.getElementById('subtopics-container');
       container.innerHTML = '';
+      if (SUBTOPICS.length === 0) {
+        container.innerHTML = '<div class="p-5 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm">Todavía no hemos incorporado los apartados de este tema. Los añadiremos cuando revisemos el PDF original.</div>';
+        return;
+      }
 
       SUBTOPICS.forEach(topic => {
         const count = QUESTION_BANK.filter(q => q.subtopic === topic.id).length;
@@ -1063,6 +1628,17 @@
       });
     }
 
+    function setSelectionMode(mode) {
+      state.selectionMode = mode;
+      const full = document.getElementById('selection-full');
+      const sections = document.getElementById('selection-sections');
+      const list = document.getElementById('subtopics-container');
+      full.className = mode === 'full' ? 'px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white' : 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      sections.className = mode === 'sections' ? 'px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white' : 'px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
+      list.classList.toggle('hidden', mode === 'full');
+      updateAvailableCount();
+    }
+
     function toggleSubtopic(topicId) {
       if (state.selectedTopics.has(topicId)) {
         state.selectedTopics.delete(topicId);
@@ -1086,7 +1662,7 @@
     }
 
     function updateAvailableCount() {
-      const available = QUESTION_BANK.filter(q => state.selectedTopics.has(q.subtopic)).length;
+      const available = state.selectionMode === 'full' ? QUESTION_BANK.length : QUESTION_BANK.filter(q => state.selectedTopics.has(q.subtopic)).length;
       const badge = document.getElementById('available-questions-badge');
       badge.textContent = `${available} pregunta${available === 1 ? '' : 's'}`;
       badge.className = available > 0
@@ -1150,8 +1726,25 @@
      * START QUIZ ENGINE
      */
     function startQuizFromSetup() {
-      if (state.selectedTopics.size === 0) {
-        document.getElementById('setup-alert').classList.remove('hidden');
+      if (state.testScope === 'multi' && state.multiSelectionDirty) {
+        const alertBox = document.getElementById('setup-alert');
+        alertBox.textContent = 'Has cambiado los temas seleccionados. Pulsa «Cargar selección» antes de comenzar el test.';
+        alertBox.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+      if (state.selectionMode === 'sections' && state.selectedTopics.size === 0) {
+        const alertBox = document.getElementById('setup-alert');
+        alertBox.textContent = 'Selecciona al menos un apartado para comenzar.';
+        alertBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+      if (QUESTION_BANK.length === 0) {
+        const alertBox = document.getElementById('setup-alert');
+        alertBox.textContent = 'Este tema todavía no tiene preguntas cargadas. Podrás empezar cuando incorporemos sus apuntes y preguntas.';
+        alertBox.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';
+        alertBox.classList.remove('hidden');
         return;
       }
 
@@ -1159,7 +1752,7 @@
       state.shuffleOptions = document.getElementById('opt-shuffle-opt').checked;
       state.useTimer = document.getElementById('opt-timer').checked;
 
-      let pool = QUESTION_BANK.filter(q => state.selectedTopics.has(q.subtopic));
+      let pool = state.selectionMode === 'full' ? [...QUESTION_BANK] : QUESTION_BANK.filter(q => state.selectedTopics.has(q.subtopic));
       if (state.shuffleQuestions) {
         pool = shuffleArray(pool);
       }
@@ -1197,6 +1790,7 @@
       document.getElementById('view-results').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
+      document.getElementById('btn-documents-nav').classList.add('hidden');
 
       // Mode pill
       const modePill = document.getElementById('quiz-mode-pill');
@@ -1587,7 +2181,9 @@
       document.getElementById('view-quiz').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
       document.getElementById('view-errors').classList.add('hidden');
+      document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
+      document.getElementById('btn-documents-nav').classList.remove('hidden');
       refreshErrorsBadge();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
