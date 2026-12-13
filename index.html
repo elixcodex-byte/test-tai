@@ -74,8 +74,8 @@
 
   <!-- Top Header -->
   <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3 cursor-pointer" onclick="goHomeConfirm()">
+    <div class="max-w-7xl mx-auto w-full px-3 sm:px-6 lg:px-8 min-h-16 py-2 sm:py-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+      <div class="flex min-w-0 items-center gap-2 sm:gap-3 cursor-pointer" onclick="goHomeConfirm()">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center shadow-inner font-extrabold text-lg tracking-tight">
           TAI
         </div>
@@ -93,7 +93,7 @@
       </div>
 
       <!-- Header Right Actions / Timer -->
-      <div id="header-status" class="flex items-center gap-3">
+      <div id="header-status" class="w-full sm:w-auto flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3">
         <div id="timer-badge" class="hidden items-center gap-2 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl text-sm font-mono font-semibold text-amber-300">
           <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -1230,21 +1230,21 @@
           const block = doc.temas?.bloques?.orden || '';
           const theme = doc.temas ? 'Bloque ' + block + ' · Tema ' + doc.temas.numero + ' · ' + doc.temas.nombre : 'Tema';
           const card = document.createElement('div');
-          card.className = 'flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 p-4';
+          card.className = 'flex min-w-0 flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 sm:p-4';
           const info = document.createElement('div');
           info.className = 'min-w-0';
           const title = document.createElement('div');
-          title.className = 'font-bold text-sm text-slate-900';
+          title.className = 'font-bold text-sm text-slate-900 break-words';
           title.textContent = doc.titulo || doc.nombre_archivo;
           const detail = document.createElement('div');
-          detail.className = 'text-xs text-slate-500 mt-1';
+          detail.className = 'text-xs text-slate-500 mt-1 leading-relaxed break-words';
           const pageRows = doc.documentos_paginas || [];
           const pagesWithText = pageRows.filter(page => (page.texto || '').replace(/\s/g, '').length >= 40).length;
-          const missingPages = pageRows.filter(page => !(page.texto || '').trim()).map(page => page.numero_pagina);
+          const missingPages = pageRows.filter(page => (page.texto || '').replace(/\s/g, '').length < 40).map(page => page.numero_pagina);
           const statusLabels = { extraido: 'Extracción completa', parcial: 'Extracción parcial', requiere_revision: 'Requiere revisión / OCR', pendiente: 'Pendiente', error: 'Error' };
           detail.textContent = theme + ' · ' + (doc.total_paginas || '—') + ' páginas · ' + (statusLabels[doc.estado_extraccion] || doc.estado_extraccion) + (pageRows.length ? ' · texto en ' + pagesWithText + '/' + pageRows.length : '');
           const review = document.createElement('div');
-          review.className = 'text-xs mt-1 ' + (missingPages.length ? 'text-amber-700' : 'text-emerald-700');
+          review.className = 'text-xs mt-1 leading-relaxed break-words ' + (missingPages.length ? 'text-amber-700' : 'text-emerald-700');
           review.textContent = missingPages.length ? 'Páginas sin texto detectado: ' + missingPages.join(', ') + '. Necesitan revisión visual u OCR.' : 'Todas las páginas tienen texto extraído.';
           const filename = document.createElement('div');
           filename.className = 'text-xs text-slate-400 mt-1 truncate';
@@ -1252,7 +1252,7 @@
           info.append(title, detail, review, filename);
           const download = document.createElement('button');
           download.type = 'button';
-          download.className = 'shrink-0 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
+          download.className = 'w-full sm:w-auto shrink-0 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
           download.textContent = 'Descargar original';
           download.onclick = () => downloadStudyPdf(doc.storage_path);
           card.append(info, download);
