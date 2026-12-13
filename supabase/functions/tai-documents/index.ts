@@ -35,6 +35,11 @@ function cleanFileName(name: string) {
   return name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(-100) || "apuntes.pdf";
 }
 
+function hasMeaningfulText(page: { texto: string }) {
+  // Ignore page-number headers and other very short fragments that are not useful study content.
+  return (page.texto || "").replace(/\s/g, "").length >= 40;
+}
+
 async function extractPdfPages(bytes: Uint8Array) {
   const task = pdfjsLib.getDocument({
     data: bytes,
@@ -151,7 +156,7 @@ Deno.serve(async (req: Request) => {
         storage_path: path,
         sha256,
         total_paginas: pages.length,
-        estado_extraccion: pages.every(p => p.texto.trim().length > 0) ? "extraido" : pages.some(p => p.texto.trim().length > 0) ? "parcial" : "requiere_revision",
+        estado_extraccion: pages.every(hasMeaningfulText) ? "extraido" : pages.some(hasMeaningfulText) ? "parcial" : "requiere_revision",
       }).select("id").single();
       if (documentError || !document) return json({ error: documentError?.message || "No se pudo registrar el documento." }, 500);
 
@@ -179,9 +184,9 @@ Deno.serve(async (req: Request) => {
         success: true,
         documentId: document.id,
         totalPages: pages.length,
-        pagesWithText: pages.filter(p => p.texto.length > 0).length,
+        pagesWithText: pages.filter(hasMeaningfulText).length,
         status: pages.every(p => p.texto.trim().length > 0) ? "extraido" : pages.some(p => p.texto.trim().length > 0) ? "parcial" : "requiere_revision",
-        pagesWithoutText: pages.filter(p => !p.texto.trim()).map(p => p.numero_pagina),
+        pagesWithoutText: pages.filter(p => !hasMeaningfulText(p)).map(p => p.numero_pagina),
       });
     }
 
