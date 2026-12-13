@@ -16,7 +16,7 @@ Deno.serve(async(req:Request)=>{
  try {
   const body=await req.json(); const admin=adminClient();
   if(body.action==="list"){
-   let query=admin.from("preguntas").select("id,apartado_id,enunciado,explicacion,dificultad,activa,estado_revision,creada_en,apartados(id,codigo,nombre,temas(id,numero,nombre,bloques(orden,nombre))),opciones(id,texto,es_correcta,orden),pregunta_fuentes(pagina,referencia,estado_verificacion,fuentes_preguntas(id,titulo,tipo))").order("creada_en",{ascending:false});
+   let query=admin.from("preguntas").select("id,apartado_id,enunciado,explicacion,dificultad,activa,estado_revision,creada_en,apartados(id,codigo,nombre,temas(id,bloque_id,numero,nombre,bloques(orden,nombre))),opciones(id,texto,es_correcta,orden),pregunta_fuentes(pagina,referencia,estado_verificacion,fuentes_preguntas(id,titulo,tipo))").order("creada_en",{ascending:false});
    if(body.apartadoId)query=query.eq("apartado_id",Number(body.apartadoId));
    const {data,error}=await query;if(error)return json({error:error.message},500);return json({questions:data||[]});
   }
