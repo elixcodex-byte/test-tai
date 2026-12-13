@@ -31,6 +31,70 @@ function safeEqual(a: string, b: string) {
   return diff === 0;
 }
 
+const ADMIN_SESSION_SECONDS = 30 * 24 * 60 * 60;
+const encoder = new TextEncoder();
+
+function base64UrlEncode(bytes: Uint8Array) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+function base64UrlDecode(value: string) {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+
+async function getSessionSigningKey() {
+  return crypto.subtle.importKey(
+    "raw",
+    encoder.encode(ADMIN_TOKEN),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"],
+  );
+}
+
+async function createAdminSession() {
+  const now = Math.floor(Date.now() / 1000);
+  const expiresAt = now + ADMIN_SESSION_SECONDS;
+  const header = base64UrlEncode(encoder.encode(JSON.stringify({ alg: "HS256", typ: "JWT" })));
+  const payload = base64UrlEncode(encoder.encode(JSON.stringify({
+    iss: "tai-documents",
+    aud: "tai-admin",
+    iat: now,
+    exp: expiresAt,
+    jti: crypto.randomUUID(),
+  })));
+  const signingInput = header + "." + payload;
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", await getSessionSigningKey(), encoder.encode(signingInput)));
+  return { sessionToken: signingInput + "." + base64UrlEncode(signature), expiresAt: new Date(expiresAt * 1000).toISOString() };
+}
+
+async function verifyAdminSession(token: string) {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return false;
+    const header = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0])));
+    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[1])));
+    if (header.alg !== "HS256" || header.typ !== "JWT") return false;
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.iss !== "tai-documents" || payload.aud !== "tai-admin" ||
+        !Number.isInteger(payload.exp) || payload.exp <= now ||
+        !Number.isInteger(payload.iat) || payload.iat > now + 60) return false;
+    return await crypto.subtle.verify(
+      "HMAC",
+      await getSessionSigningKey(),
+      base64UrlDecode(parts[2]),
+      encoder.encode(parts[0] + "." + parts[1]),
+    );
+  } catch (_) {
+    return false;
+  }
+}
+
 function cleanFileName(name: string) {
   return name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(-100) || "apuntes.pdf";
 }
@@ -90,12 +154,20 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
   if (!ADMIN_TOKEN) return json({ error: "Falta configurar TAI_DOCUMENT_UPLOAD_TOKEN en los secretos de Edge Functions." }, 503);
-  const supplied = req.headers.get("x-tai-admin-token") || "";
-  if (!safeEqual(supplied, ADMIN_TOKEN)) return json({ error: "Clave de administración incorrecta." }, 401);
 
   try {
     const body = await req.json();
     const action = String(body.action || "");
+
+    // La contraseña solo se utiliza para emitir una sesión; nunca se almacena en el navegador.
+    if (action === "login") {
+      const password = String(body.password || "");
+      if (!safeEqual(password, ADMIN_TOKEN)) return json({ error: "Clave de administración incorrecta." }, 401);
+      return json(await createAdminSession());
+    }
+
+    const suppliedSession = req.headers.get("x-tai-admin-token") || "";
+    if (!await verifyAdminSession(suppliedSession)) return json({ error: "La sesión administrativa ha caducado o no es válida. Vuelve a introducir la clave." }, 401);
     const admin = createAdminClient();
 
     if (action === "create-upload") {
