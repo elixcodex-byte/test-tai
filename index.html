@@ -690,6 +690,7 @@
     let SUBTOPICS = [];
     let QUESTION_BANK = [];
     let TEMA_ID = null;
+    let THEME_LOAD_TOKEN = 0;
 
     async function loadSyllabusFromSupabase() {
       const [blockResult, themeResult] = await Promise.all([
@@ -723,6 +724,7 @@
     }
 
     async function selectTheme(themeId) {
+      const loadToken = ++THEME_LOAD_TOKEN;
       QUESTION_BANK = []; SUBTOPICS = []; state.selectedTopics.clear();
       const alertBox = document.getElementById('setup-alert');
       alertBox.textContent = 'Cargando preguntas del tema seleccionado...';
@@ -730,13 +732,15 @@
       alertBox.classList.remove('hidden');
       try {
         await loadQuestionBankFromSupabase(themeId);
+        if (loadToken !== THEME_LOAD_TOKEN) return;
         state.selectedTopics = new Set(SUBTOPICS.map(s => s.id));
         renderSubtopicCheckboxes(); setSelectionMode('full'); updateAvailableCount();
-        await refreshErrorsBadge();
+        await refreshErrorsBadge().catch(e => console.warn('No se pudo actualizar el contador de errores', e));
         document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
         document.getElementById('total-subtopics-count').textContent = SUBTOPICS.length;
         alertBox.classList.add('hidden');
       } catch (e) {
+        if (loadToken !== THEME_LOAD_TOKEN) return;
         console.error(e); alertBox.textContent = 'No se pudieron cargar las preguntas de este tema: ' + e.message;
         alertBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
       }
