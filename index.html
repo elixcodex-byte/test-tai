@@ -1108,6 +1108,10 @@
     function renderSubtopicCheckboxes() {
       const container = document.getElementById('subtopics-container');
       container.innerHTML = '';
+      if (SUBTOPICS.length === 0) {
+        container.innerHTML = '<div class="p-5 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm">Todavía no hemos incorporado los apartados de este tema. Los añadiremos cuando revisemos el PDF original.</div>';
+        return;
+      }
 
       SUBTOPICS.forEach(topic => {
         const count = QUESTION_BANK.filter(q => q.subtopic === topic.id).length;
