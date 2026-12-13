@@ -44,8 +44,11 @@ Se ha preparado en Supabase un repositorio documental independiente del banco de
 Los originales permanecen privados. No se han concedido permisos de lectura ni escritura a `anon` o `authenticated` en estas tablas, ni se han creado políticas públicas para el bucket. No introducir claves secretas en el frontend ni convertir el bucket en público.
 
 ### Cómo trabajarán ChatGPT y Claude
-Los dos asistentes podrán consultar el mismo texto extraído mediante herramientas de consulta. ChatGPT ya dispone de acceso al proyecto en este entorno. Antes de conectar Claude al servidor MCP oficial de Supabase hay que tener en cuenta que su rol de solo lectura hereda `pg_read_all_data` y, por tanto, puede leer todas las tablas del proyecto, no solo las documentales. No se debe presentar ese modo como acceso limitado a documentos. La opción preferida es preparar un MCP propio que exponga únicamente herramientas de lectura documental. El acceso a las tablas no equivale a acceso automático al archivo binario privado: para analizar visualmente tablas, gráficos, capturas o esquemas del PDF original habrá que facilitar el archivo original al asistente que vaya a revisarlo.
+La usuaria ha solicitado que ChatGPT y Claude tengan acceso administrativo equivalente al proyecto TAI. Para Claude se ha preparado una guía de conexión al MCP oficial de Supabase en `docs/CONEXION-CLAUDE.md`, limitado al proyecto mediante `project_ref` y sin `read_only=true`. La conexión requiere que la usuaria autorice OAuth desde su propia cuenta; no se debe compartir una `service_role` key ni un PAT en el chat.
 
+El acceso administrativo permite ejecutar SQL de escritura, aplicar migraciones y gestionar las herramientas que exponga el MCP. Una operación equivocada podría alterar o borrar datos; revisar especialmente los cambios destructivos y respaldar antes de ellos. Supabase recomienda MCP principalmente para desarrollo/pruebas y advierte de sus riesgos cuando se conecta a datos de producción.
+
+El MCP oficial expone Storage para configuración/listado de buckets, pero la carga binaria de PDFs puede requerir Dashboard o una interfaz propia. El acceso a las tablas no equivale a acceso automático al archivo binario privado: para analizar visualmente tablas, gráficos, capturas o esquemas del PDF original habrá que recuperar o compartir el archivo original con el asistente que vaya a revisarlo.
 Consulta orientativa para recuperar páginas de un tema:
 
 ```sql
@@ -101,7 +104,7 @@ La carga de archivos y la extracción todavía no están automatizadas desde la 
 - Nunca incluir `service_role` en el frontend.
 - El frontend utiliza únicamente la publishable/anon key.
 - Las tablas nuevas de fuentes y alcance de intentos tienen lectura pública mediante RLS; no se han concedido permisos anónimos de escritura a las tablas nuevas.
-- Las tablas del repositorio documental tienen RLS activado y no tienen permisos públicos de acceso. El rol estándar `supabase_read_only_user` del MCP alojado de Supabase hereda `pg_read_all_data`; el parámetro `read_only=true` impide escrituras, pero no limita la lectura a unas tablas concretas. No conectar Claude a ese MCP en este proyecto hasta disponer de una pasarela MCP propia con alcance documental limitado.
+- Las tablas del repositorio documental tienen RLS activado y no tienen permisos públicos de acceso. Claude podrá consultar/modificar el proyecto mediante el MCP oficial cuando la usuaria complete la autorización OAuth administrativa descrita en `docs/CONEXION-CLAUDE.md`; no se utiliza una clave secreta en el frontend.
 - La aplicación no tiene autenticación de usuario por decisión de la usuaria. No almacenar secretos ni documentos privados en un repositorio público.
 
 ## Estado de desarrollo
