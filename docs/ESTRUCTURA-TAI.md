@@ -26,7 +26,7 @@ La base de datos contiene el catálogo oficial facilitado por la usuaria:
 - `intentos` y `respuestas`: historial de tests.
 
 ## Procedencia y verificación de preguntas
-- `fuentes_preguntas`: fuentes documentales de tipo `examen_oficial`, `academia`, `apuntes`, `aportacion_usuario` u `otro`. Admite metadatos de convocatoria, año, nombre de archivo, referencia de almacenamiento y asociación a tema/apartado.
+- `fuentes_preguntas`: fuentes documentales de tipo `examen_oficial`, `academia`, `apuntes`, `aportacion_usuario` u `otro`. Admite metadatos de convocatoria, año, nombre de archivo, referencia de almacenamiento y asociación a tema/apartado. El campo opcional `documento_id` la vincula con el PDF y su texto extraído en el repositorio documental.
 - `pregunta_fuentes`: relación entre preguntas y una o varias fuentes, con página/referencia y estado de comprobación.
 - `preguntas.estado_revision`: `pendiente_revision`, `revisada`, `verificada` o `descartada`.
 
