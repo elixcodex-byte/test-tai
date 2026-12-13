@@ -697,7 +697,7 @@
             </span>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Errores Frecuentes · <span id="errors-theme-name">Tema seleccionado</span></h1>
             <p class="text-sm text-slate-500 mt-1">
-              Registro acumulado de todos tus intentos en este navegador, ordenado por las preguntas que más fallas.
+              Registro acumulado de todos tus intentos, compartido entre dispositivos y ordenado por las preguntas que más fallas.
             </p>
           </div>
           <button type="button" onclick="resetToSetup()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm transition shrink-0">
@@ -1665,30 +1665,109 @@
       }
     }
 
-    async function fetchErrorStats() {
-      const allIds = QUESTION_BANK.map(q => q._dbId);
-      const stats = { attempts: 0, byQuestion: {} };
-      if (allIds.length === 0) return stats;
+    let ALL_QUESTIONS_FOR_ERRORS = null;
+    let ERROR_SUBTOPICS = [];
+    async function loadAllQuestionsForErrors(force = false) {
+      if (ALL_QUESTIONS_FOR_ERRORS && !force) return ALL_QUESTIONS_FOR_ERRORS;
+      const { data: qRows, error: qError } = await sb.from('preguntas')
+        .select('id,apartado_id,enunciado,explicacion').order('id');
+      if (qError) throw qError;
+      const questions = qRows || [];
+      if (!questions.length) { ALL_QUESTIONS_FOR_ERRORS = []; ERROR_SUBTOPICS = []; return []; }
+      const { data: apRows, error: apError } = await sb.from('apartados')
+        .select('id,codigo,nombre,tema_id');
+      if (apError) throw apError;
+      const apById = Object.fromEntries((apRows || []).map(a => [a.id, a]));
+      const optionRows = [];
+      for (let i = 0; i < questions.length; i += 400) {
+        const ids = questions.slice(i, i + 400).map(q => q.id);
+        const { data, error } = await sb.from('opciones')
+          .select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id', ids).order('orden');
+        if (error) throw error;
+        optionRows.push(...(data || []));
+      }
+      const optsByQuestion = {};
+      optionRows.forEach(o => (optsByQuestion[o.pregunta_id] ||= []).push(o));
+      const subtopicById = new Map();
+      ALL_QUESTIONS_FOR_ERRORS = questions.map(q => {
+        const ap = apById[q.apartado_id];
+        const theme = THEMES.find(t => t.id === ap?.tema_id);
+        const block = BLOCKS.find(b => b.id === theme?.bloque_id);
+        const subtopic = 't' + (theme?.id || 0) + ':' + (ap?.codigo || ap?.id || 'sin-apartado');
+        if (!subtopicById.has(subtopic)) subtopicById.set(subtopic, {
+          id: subtopic, title: 'Tema ' + (theme?.numero || '?') + ' · ' + (ap?.nombre || 'Apartado sin nombre')
+        });
+        const opts = (optsByQuestion[q.id] || []).slice().sort((a,b) => a.orden-b.orden);
+        return {
+          id:'q-'+q.id, _dbId:q.id, apartadoDbId:q.apartado_id, subtopic,
+          subtopicName:ap?.nombre || 'Apartado sin nombre',
+          themeId:theme?.id || null, blockId:theme?.bloque_id || null,
+          question:q.enunciado, options:opts.map(o=>o.texto),
+          optionIds:opts.map(o=>o.id), correctIndex:opts.findIndex(o=>o.es_correcta),
+          explanation:q.explicacion, themeLabel:(block ? block.nombre+' · ' : '')+'Tema '+(theme?.numero || '?')
+        };
+      }).filter(q => q.options.length === 4 && q.correctIndex >= 0);
+      ERROR_SUBTOPICS = [...subtopicById.values()];
+      return ALL_QUESTIONS_FOR_ERRORS;
+    }
 
-      const { data: respRows, error } = await sb
-        .from('respuestas').select('intento_id,pregunta_id,es_correcta').in('pregunta_id', allIds);
-      if (error) throw error;
-      stats.attempts = new Set((respRows || []).map(r => r.intento_id)).size;
-
-      respRows.forEach(r => {
-        if (r.es_correcta === null) return;
-        if (!stats.byQuestion[r.pregunta_id]) {
-          stats.byQuestion[r.pregunta_id] = { seen: 0, wrong: 0 };
-        }
-        const entry = stats.byQuestion[r.pregunta_id];
-        entry.seen++;
-        if (r.es_correcta === false) entry.wrong++;
+    let sharedHistoryChannel = null;
+    function startSharedHistorySync() {
+      if (sharedHistoryChannel) return;
+      sharedHistoryChannel = sb.channel('shared-study-history')
+        .on('postgres_changes', {event:'*',schema:'public',table:'respuestas'}, async () => {
+          try {
+            await refreshErrorsBadge();
+            if (!document.getElementById('view-errors').classList.contains('hidden')) await openErrorsView();
+          } catch (e) { console.warn('No se pudo sincronizar el historial en tiempo real', e); }
+        })
+        .subscribe();
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState !== 'visible') return;
+        try {
+          await refreshErrorsBadge();
+          if (!document.getElementById('view-errors').classList.contains('hidden')) await openErrorsView();
+        } catch (e) { console.warn('No se pudo actualizar el historial al volver a la pestaña', e); }
       });
+      window.addEventListener('focus', async () => {
+        try {
+          await refreshErrorsBadge();
+          if (!document.getElementById('view-errors').classList.contains('hidden')) await openErrorsView();
+        } catch (e) { console.warn('No se pudo actualizar el historial al recuperar el foco', e); }
+      });
+    }
+
+    async function fetchErrorStats() {
+      const allQuestions = await loadAllQuestionsForErrors();
+      const allIds = allQuestions.map(q => q._dbId);
+      const stats = { attempts: 0, byQuestion: {} };
+      if (!allIds.length) return stats;
+      const attemptIds = new Set();
+      for (let i = 0; i < allIds.length; i += 400) {
+        const ids = allIds.slice(i, i + 400);
+        let from = 0;
+        while (true) {
+          const { data: respRows, error } = await sb.from('respuestas')
+            .select('intento_id,pregunta_id,es_correcta').in('pregunta_id', ids)
+            .order('id').range(from, from + 999);
+          if (error) throw error;
+          (respRows || []).forEach(r => {
+            attemptIds.add(r.intento_id);
+            if (r.es_correcta === null) return;
+            if (!stats.byQuestion[r.pregunta_id]) stats.byQuestion[r.pregunta_id] = {seen:0,wrong:0};
+            stats.byQuestion[r.pregunta_id].seen++;
+            if (r.es_correcta === false) stats.byQuestion[r.pregunta_id].wrong++;
+          });
+          if (!respRows || respRows.length < 1000) break;
+          from += 1000;
+        }
+      }
+      stats.attempts = attemptIds.size;
       return stats;
     }
 
     function buildFrequentErrorsRows(stats) {
-      const rows = QUESTION_BANK
+      const rows = (ALL_QUESTIONS_FOR_ERRORS || QUESTION_BANK)
         .map(q => {
           const entry = stats.byQuestion[q._dbId];
           if (!entry || entry.wrong === 0) return null;
@@ -1747,7 +1826,13 @@
       const stats = await fetchErrorStats();
       const rows = buildFrequentErrorsRows(stats);
       if (rows.length === 0) return;
-      let pool = rows.map(r => r.question);
+      const pool = rows.map(r => r.question);
+      ACTIVE_THEME_IDS = [...new Set(pool.map(q => q.themeId).filter(Boolean))];
+      TEMA_ID = ACTIVE_THEME_IDS.length === 1 ? ACTIVE_THEME_IDS[0] : null;
+      SUBTOPICS = ERROR_SUBTOPICS;
+      const selectedThemes = THEMES.filter(t => ACTIVE_THEME_IDS.includes(t.id));
+      document.getElementById('header-theme-name').textContent = selectedThemes.length === 1 ? 'Tema ' + selectedThemes[0].numero : selectedThemes.length + ' temas';
+      document.getElementById('results-theme-name').textContent = selectedThemes.length === 1 ? 'Tema ' + selectedThemes[0].numero : selectedThemes.length + ' temas';
       const shuffleToggle = document.getElementById('opt-shuffle-q');
       if (!shuffleToggle || shuffleToggle.checked) {
         pool = shuffleArray(pool);
@@ -1758,18 +1843,16 @@
     async function confirmClearErrorHistory() {
       document.getElementById('modal-title').textContent = '¿Borrar el historial de errores?';
       document.getElementById('modal-subtitle').textContent = 'Esta acción no se puede deshacer';
-      document.getElementById('modal-body').textContent = 'Se eliminarán los intentos que contienen preguntas del tema o temas seleccionados. Esta acción no se puede deshacer.';
+      document.getElementById('modal-body').textContent = 'Se eliminarán todos los intentos guardados en la plataforma. Esta acción no se puede deshacer.';
 
       const confirmBtn = document.getElementById('modal-confirm-btn');
       confirmBtn.textContent = 'Borrar historial';
       confirmBtn.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition shadow-sm';
       confirmBtn.onclick = async () => {
         try {
-          const questionIds = QUESTION_BANK.map(q => q._dbId);
-          const { data: linkedResponses, error: linkedError } = await sb
-            .from('respuestas').select('intento_id').in('pregunta_id', questionIds);
-          if (linkedError) throw linkedError;
-          const attemptIds = [...new Set((linkedResponses || []).map(r => r.intento_id))];
+          const { data: attempts, error: attemptsError } = await sb.from('intentos').select('id');
+          if (attemptsError) throw attemptsError;
+          const attemptIds = (attempts || []).map(a => a.id);
           if (attemptIds.length) {
             const { error: deleteError } = await sb.from('intentos').delete().in('id', attemptIds);
             if (deleteError) throw deleteError;
@@ -1797,8 +1880,8 @@
 
       // Subtopic breakdown
       const bySubtopicErr = {};
-      SUBTOPICS.forEach(s => { bySubtopicErr[s.id] = { info: s, seen: 0, wrong: 0 }; });
-      QUESTION_BANK.forEach(q => {
+      ERROR_SUBTOPICS.forEach(s => { bySubtopicErr[s.id] = { info: s, seen: 0, wrong: 0 }; });
+      (ALL_QUESTIONS_FOR_ERRORS || QUESTION_BANK).forEach(q => {
         const entry = stats.byQuestion[q._dbId];
         if (!entry) return;
         bySubtopicErr[q.subtopic].seen += entry.seen;
@@ -1844,7 +1927,7 @@
       document.getElementById('errors-action-controls').classList.remove('hidden');
 
       rows.forEach(({ question: q, seen, wrong, failRate }) => {
-        const subObj = SUBTOPICS.find(s => s.id === q.subtopic);
+        const subObj = ERROR_SUBTOPICS.find(s => s.id === q.subtopic);
         const pct = Math.round(failRate * 100);
         const card = document.createElement('div');
         card.className = 'rounded-2xl border border-rose-200 bg-rose-50/20 p-5 space-y-4';
@@ -1910,6 +1993,7 @@
         loadingBox.classList.remove('hidden');
 
         await loadSyllabusFromSupabase();
+        startSharedHistorySync();
 
         loadingBox.classList.add('hidden');
         loadingBox.className = 'hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
