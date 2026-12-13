@@ -42,3 +42,5 @@ jobs:
           deno-version: v2.x
       - name: Check document Edge Function
         run: deno check --no-lock supabase/functions/tai-documents/index.ts
+      - name: Check question review Edge Function
+        run: deno check --no-lock supabase/functions/tai-question-review/index.ts
