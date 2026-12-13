@@ -1,18 +1,19 @@
 # Conectar Claude a Supabase (acceso de administrador al proyecto TAI)
 
 ## Objetivo
-Dar a Claude acceso al mismo proyecto Supabase `tai-tests` que utiliza la plataforma, con herramientas de lectura y escritura para que pueda consultar y modificar el esquema, datos, migraciones, funciones y configuración de Storage disponibles en el servidor MCP.
+Dar a Claude acceso administrativo al mismo proyecto Supabase `tai-tests` que utiliza la plataforma, con los grupos de herramientas de base de datos, depuración, desarrollo, funciones, branching, documentación, Storage, notebooks y feedback. El parámetro `project_ref` limita el acceso a este proyecto y desactiva las herramientas de administración de toda la cuenta/organización; no se activa el modo de solo lectura.
 
 ## URL del servidor MCP
 Usar el servidor oficial alojado de Supabase, limitado al proyecto TAI y sin activar el modo de solo lectura:
 
 ```
-https://mcp.supabase.com/mcp?project_ref=jjneavehwdeihqyqyrmj&features=database,debugging,development,functions,branching,docs,storage
+https://mcp.supabase.com/mcp?project_ref=jjneavehwdeihqyqyrmj&features=database,debugging,development,functions,branching,docs,storage,notebooks,feedback
 ```
 
 Importante:
 - No añadir `read_only=true`: la usuaria ha solicitado expresamente permisos de escritura/administración.
-- Mantener `project_ref=jjneavehwdeihqyqyrmj` para que Claude trabaje sobre el proyecto TAI, no sobre todos los proyectos de la cuenta.
+- Mantener `project_ref=jjneavehwdeihqyqyrmj` para que Claude trabaje como administrador del proyecto TAI, no de todos los proyectos de la cuenta.
+- Se mantienen las confirmaciones de operaciones destructivas disponibles en el cliente; no añadir `skip_elicitations`.
 - La conexión usa OAuth oficial de Supabase. La usuaria inicia sesión en su propia cuenta y autoriza el cliente Claude; no debe copiar ni compartir una `service_role` key ni un Personal Access Token en el chat.
 - Las herramientas disponibles dependen del conjunto de funcionalidades habilitado por Supabase MCP. Database incluye consulta SQL y migraciones; debugging permite revisar logs/advisors; development ofrece URL, claves publicables y tipos; functions permite gestionar Edge Functions; storage permite consultar/configurar Storage. El MCP oficial no necesariamente expone una operación directa para subir bytes de archivos PDF.
 
