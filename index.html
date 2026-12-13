@@ -381,11 +381,12 @@
               <ol class="space-y-2 text-xs text-slate-600 list-decimal pl-5">
                 <li>Guarda el PDF original en un bucket privado de Supabase.</li>
                 <li>Extrae el texto conservando el número de cada página.</li>
+                <li>Si alguna página no contiene texto útil, intenta leerla con OCR en este dispositivo y guarda el resultado por página.</li>
                 <li>Registra el documento como fuente de apuntes para poder vincular preguntas con su procedencia.</li>
                 <li>Permite consultar y descargar el original desde esta biblioteca.</li>
               </ol>
               <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
-                <strong>Importante:</strong> los PDF escaneados o las páginas con diagramas, tablas e imágenes pueden necesitar revisión visual u OCR. La extracción automática no sustituye la comprobación del original.
+                <strong>Importante:</strong> el OCR se ejecuta en este dispositivo sobre las páginas pendientes; el PDF no se envía a un proveedor externo de OCR. Los diagramas, tablas complejas o páginas borrosas pueden seguir necesitando revisión visual.
               </div>
             </div>
           </div>
@@ -1176,13 +1177,13 @@
           subtopicId,
           fileName: file.name
         });
-        showDocumentUploadStatus('Subiendo el PDF original a Storage...');
+        showDocumentUploadStatus('Subiendo el PDF original a la biblioteca privada...');
         const { error: uploadError } = await sb.storage.from('temario-pdfs')
           .uploadToSignedUrl(upload.path, upload.token, file, { contentType: 'application/pdf', upsert: false });
         if (uploadError) throw uploadError;
 
-        button.textContent = 'Extrayendo texto por páginas...';
-        showDocumentUploadStatus('PDF subido. Ahora estamos extrayendo el texto de cada página; puede tardar un poco.');
+        button.textContent = 'Extrayendo texto...';
+        showDocumentUploadStatus('PDF guardado. Extrayendo primero el texto que ya contiene el documento...');
         const processed = await callDocumentService({
           action: 'process',
           path: upload.path,
@@ -1191,12 +1192,24 @@
           title,
           fileName: file.name
         });
+        let finalResult = processed;
+        let ocrNote = '';
         const missingPages = processed.pagesWithoutText || [];
-        const statusText = processed.status === 'extraido'
-          ? 'Documento guardado: extracción completa en las ' + processed.totalPages + ' páginas.'
-          : processed.status === 'parcial'
-            ? 'Documento guardado con extracción parcial: texto en ' + processed.pagesWithText + ' de ' + processed.totalPages + ' páginas. Pendientes de revisar: ' + missingPages.join(', ') + '.'
-            : 'Documento guardado, pero no se ha detectado texto. Necesitará OCR o revisión manual.';
+        if (missingPages.length) {
+          try {
+            button.textContent = 'Aplicando OCR...';
+            showDocumentUploadStatus('Hay ' + missingPages.length + ' páginas sin texto útil. Ahora intentaremos leerlas con OCR en este dispositivo. El PDF no se envía a un servicio externo de OCR.');
+            finalResult = await performLocalOcr(new Uint8Array(await file.arrayBuffer()), missingPages, processed.documentId);
+            ocrNote = ' OCR aplicado a ' + finalResult.savedPages + ' páginas.';
+          } catch (ocrError) {
+            console.error('OCR local no completado', ocrError);
+            ocrNote = ' No se pudo completar el OCR automáticamente: ' + (ocrError.message || 'error desconocido') + '. Puedes volver a intentarlo desde la biblioteca.';
+          }
+        }
+        const remaining = finalResult.pagesWithoutText || [];
+        const statusText = finalResult.status === 'extraido'
+          ? 'Documento guardado: texto útil detectado en todas las páginas.' + ocrNote
+          : 'Documento guardado. Texto útil en ' + (finalResult.pagesWithText || processed.pagesWithText) + ' de ' + (finalResult.totalPages || processed.totalPages) + ' páginas.' + ocrNote + (remaining.length ? ' Siguen pendientes las páginas: ' + remaining.join(', ') + '.' : '');
         showDocumentUploadStatus(statusText);
         fileInput.value = '';
         titleInput.value = '';
@@ -1207,6 +1220,102 @@
       } finally {
         button.disabled = false;
         button.textContent = 'Subir y procesar PDF';
+      }
+    }
+
+    async function loadLocalOcrLibraries() {
+      if (!window.__taiPdfJsPromise) {
+        window.__taiPdfJsPromise = import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs').then(lib => {
+          lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs';
+          return lib;
+        });
+      }
+      if (!window.__taiTesseractPromise) {
+        window.__taiTesseractPromise = import('https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/+esm');
+      }
+      const [pdfjs, tesseract] = await Promise.all([window.__taiPdfJsPromise, window.__taiTesseractPromise]);
+      return { pdfjs, tesseract };
+    }
+
+    async function performLocalOcr(pdfBytes, pageNumbers, documentId) {
+      const { pdfjs, tesseract } = await loadLocalOcrLibraries();
+      const pdf = await pdfjs.getDocument({ data: pdfBytes, useSystemFonts: true, isEvalSupported: false }).promise;
+      let worker;
+      const results = [];
+      const failures = [];
+      try {
+        worker = await tesseract.createWorker('spa', 1, {
+          workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
+          corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',
+          langPath: 'https://tessdata.projectnaptha.com/4.0.0',
+          logger: message => {
+            if (message.status === 'recognizing text') {
+              showDocumentUploadStatus('OCR en curso: página ' + (message.page || '') + '... ' + Math.round((message.progress || 0) * 100) + '%');
+            }
+          }
+        });
+        await worker.setParameters({ tessedit_pageseg_mode: '6' });
+        for (let index = 0; index < pageNumbers.length; index++) {
+          const pageNumber = Number(pageNumbers[index]);
+          try {
+            showDocumentUploadStatus('OCR local: leyendo página ' + pageNumber + ' (' + (index + 1) + ' de ' + pageNumbers.length + ').');
+            const page = await pdf.getPage(pageNumber);
+            const baseViewport = page.getViewport({ scale: 1 });
+            const scale = Math.min(1.8, 2200 / Math.max(baseViewport.width, baseViewport.height));
+            const viewport = page.getViewport({ scale: Math.max(1.25, scale) });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            const context = canvas.getContext('2d', { alpha: false });
+            if (!context) throw new Error('El navegador no ha podido preparar la página para OCR.');
+            await page.render({ canvasContext: context, viewport }).promise;
+            const recognized = await worker.recognize(canvas);
+            results.push({
+              pageNumber,
+              text: (recognized.data.text || '').trim(),
+              confidence: Number(recognized.data.confidence || 0)
+            });
+            canvas.width = 1;
+            canvas.height = 1;
+            page.cleanup();
+          } catch (pageError) {
+            console.warn('No se pudo aplicar OCR a la página ' + pageNumber, pageError);
+            failures.push(pageNumber);
+          }
+        }
+      } finally {
+        if (worker) await worker.terminate();
+        await pdf.destroy();
+      }
+      if (results.length) {
+        showDocumentUploadStatus('Guardando el texto reconocido por OCR en la biblioteca...');
+        const saved = await callDocumentService({ action: 'save-ocr', documentId, pages: results });
+        return { ...saved, failedPages: failures };
+      }
+      if (failures.length) throw new Error('No se pudo reconocer ninguna página. Revisa la conexión e inténtalo de nuevo.');
+      return { savedPages: 0, pagesWithoutText: pageNumbers, failedPages: failures, status: 'requiere_revision' };
+    }
+
+    async function runOcrForSavedDocument(doc, button) {
+      const pageRows = doc.documentos_paginas || [];
+      const missingPages = pageRows.filter(page => (page.texto || '').replace(/\s/g, '').length < 40).map(page => page.numero_pagina);
+      if (!missingPages.length) return showDocumentUploadStatus('Este documento ya tiene texto útil en todas sus páginas.');
+      if (button) { button.disabled = true; button.textContent = 'Aplicando OCR...'; }
+      try {
+        showDocumentUploadStatus('Preparando OCR local para las páginas ' + missingPages.join(', ') + '...');
+        const signed = await callDocumentService({ action: 'download-url', path: doc.storage_path });
+        const response = await fetch(signed.url);
+        if (!response.ok) throw new Error('No se pudo descargar temporalmente el PDF original.');
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const result = await performLocalOcr(bytes, missingPages, doc.id);
+        const remaining = result.pagesWithoutText || [];
+        showDocumentUploadStatus('OCR terminado. Texto útil en ' + result.pagesWithText + ' de ' + result.totalPages + ' páginas.' + (remaining.length ? ' Siguen pendientes: ' + remaining.join(', ') + '.' : ' Todas las páginas tienen texto útil.'));
+        await loadDocumentsList();
+      } catch (error) {
+        console.error('Error al aplicar OCR al documento', error);
+        showDocumentUploadStatus(error.message || 'No se pudo aplicar OCR.', true);
+      } finally {
+        if (button) { button.disabled = false; button.textContent = 'Completar con OCR'; }
       }
     }
 
@@ -1261,9 +1370,11 @@
           const missingPages = pageRows.filter(page => (page.texto || '').replace(/\s/g, '').length < 40).map(page => page.numero_pagina);
           const statusLabels = { extraido: 'Extracción completa', parcial: 'Extracción parcial', requiere_revision: 'Requiere revisión / OCR', pendiente: 'Pendiente', error: 'Error' };
           detail.textContent = theme + ' · ' + (doc.total_paginas || '—') + ' páginas · ' + (statusLabels[doc.estado_extraccion] || doc.estado_extraccion) + (pageRows.length ? ' · texto en ' + pagesWithText + '/' + pageRows.length : '');
+          const ocrPages = pageRows.filter(page => page.metodo_extraccion === 'ocr').map(page => page.numero_pagina);
           const review = document.createElement('div');
           review.className = 'text-xs mt-1 leading-relaxed break-words ' + (missingPages.length ? 'text-amber-700' : 'text-emerald-700');
-          review.textContent = missingPages.length ? 'Páginas sin texto detectado: ' + missingPages.join(', ') + '. Necesitan revisión visual u OCR.' : 'Todas las páginas tienen texto extraído.';
+          review.textContent = missingPages.length ? 'Páginas sin texto útil: ' + missingPages.join(', ') + '. Necesitan revisión u OCR.' : 'Todas las páginas tienen texto útil.';
+          if (ocrPages.length) review.textContent += ' OCR aplicado en páginas: ' + ocrPages.join(', ') + '.';
           const filename = document.createElement('div');
           filename.className = 'text-xs text-slate-400 mt-1 truncate';
           filename.textContent = doc.nombre_archivo;
@@ -1273,7 +1384,18 @@
           download.className = 'w-full sm:w-auto shrink-0 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
           download.textContent = 'Descargar original';
           download.onclick = () => downloadStudyPdf(doc.storage_path);
-          card.append(info, download);
+          const actions = document.createElement('div');
+          actions.className = 'w-full sm:w-auto shrink-0 flex flex-col gap-2';
+          if (missingPages.length) {
+            const ocrButton = document.createElement('button');
+            ocrButton.type = 'button';
+            ocrButton.className = 'w-full px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold';
+            ocrButton.textContent = 'Completar con OCR';
+            ocrButton.onclick = () => runOcrForSavedDocument(doc, ocrButton);
+            actions.appendChild(ocrButton);
+          }
+          actions.appendChild(download);
+          card.append(info, actions);
           container.appendChild(card);
         });
       } catch (error) {
