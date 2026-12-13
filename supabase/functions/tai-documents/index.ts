@@ -151,7 +151,7 @@ Deno.serve(async (req: Request) => {
         storage_path: path,
         sha256,
         total_paginas: pages.length,
-        estado_extraccion: pages.some(p => p.texto.length > 0) ? "extraido" : "requiere_revision",
+        estado_extraccion: pages.every(p => p.texto.trim().length > 0) ? "extraido" : pages.some(p => p.texto.trim().length > 0) ? "parcial" : "requiere_revision",
       }).select("id").single();
       if (documentError || !document) return json({ error: documentError?.message || "No se pudo registrar el documento." }, 500);
 
@@ -180,13 +180,14 @@ Deno.serve(async (req: Request) => {
         documentId: document.id,
         totalPages: pages.length,
         pagesWithText: pages.filter(p => p.texto.length > 0).length,
-        status: pages.some(p => p.texto.length > 0) ? "extraido" : "requiere_revision",
+        status: pages.every(p => p.texto.trim().length > 0) ? "extraido" : pages.some(p => p.texto.trim().length > 0) ? "parcial" : "requiere_revision",
+        pagesWithoutText: pages.filter(p => !p.texto.trim()).map(p => p.numero_pagina),
       });
     }
 
     if (action === "list") {
       const { data, error } = await admin.from("documentos")
-        .select("id,titulo,nombre_archivo,total_paginas,estado_extraccion,creado_en,storage_path,temas(numero,nombre,bloques(orden)),apartados(codigo,nombre)")
+        .select("id,titulo,nombre_archivo,total_paginas,estado_extraccion,creado_en,storage_path,temas(numero,nombre,bloques(orden)),apartados(codigo,nombre),documentos_paginas(numero_pagina,texto)")
         .order("creado_en", { ascending: false });
       if (error) return json({ error: error.message }, 500);
       return json({ documents: data || [] });
