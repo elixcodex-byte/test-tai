@@ -381,11 +381,12 @@
               <ol class="space-y-2 text-xs text-slate-600 list-decimal pl-5">
                 <li>Guarda el PDF original en un bucket privado de Supabase.</li>
                 <li>Extrae el texto conservando el número de cada página.</li>
+                <li>Si alguna página no contiene texto útil, intenta leerla con OCR en este dispositivo y guarda el resultado por página.</li>
                 <li>Registra el documento como fuente de apuntes para poder vincular preguntas con su procedencia.</li>
                 <li>Permite consultar y descargar el original desde esta biblioteca.</li>
               </ol>
               <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
-                <strong>Importante:</strong> los PDF escaneados o las páginas con diagramas, tablas e imágenes pueden necesitar revisión visual u OCR. La extracción automática no sustituye la comprobación del original.
+                <strong>Importante:</strong> el OCR se ejecuta en este dispositivo sobre las páginas pendientes; el PDF no se envía a un proveedor externo de OCR. Los diagramas, tablas complejas o páginas borrosas pueden seguir necesitando revisión visual.
               </div>
             </div>
           </div>
