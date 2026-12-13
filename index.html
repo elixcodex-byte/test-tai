@@ -840,8 +840,12 @@
       localStorage.removeItem(ADMIN_ACCESS_STORAGE_KEY);
       const locked = document.getElementById('docs-admin-locked');
       const panel = document.getElementById('docs-admin-panel');
+      const reviewLocked = document.getElementById('review-admin-locked');
+      const reviewPanel = document.getElementById('review-admin-panel');
       if (locked) locked.classList.remove('hidden');
       if (panel) panel.classList.add('hidden');
+      if (reviewLocked) reviewLocked.classList.remove('hidden');
+      if (reviewPanel) reviewPanel.classList.add('hidden');
     }
     let DOCUMENT_ADMIN_TOKEN = restoreAdminAccess();
     let ACTIVE_THEME_IDS = [];
@@ -2540,6 +2544,7 @@
       document.getElementById('view-errors').classList.add('hidden');
       document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-latest').classList.add('hidden');
+      document.getElementById('view-question-review').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
       if (CURRENT_THEME) {
         const currentBlock = BLOCKS.find(b => b.id === CURRENT_THEME.bloque_id);
