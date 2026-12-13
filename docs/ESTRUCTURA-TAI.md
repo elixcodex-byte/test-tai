@@ -48,7 +48,7 @@ La usuaria ha solicitado que ChatGPT y Claude tengan acceso administrativo equiv
 
 El acceso administrativo permite ejecutar SQL de escritura, aplicar migraciones y gestionar las herramientas que exponga el MCP. Una operación equivocada podría alterar o borrar datos; revisar especialmente los cambios destructivos y respaldar antes de ellos. Supabase recomienda MCP principalmente para desarrollo/pruebas y advierte de sus riesgos cuando se conecta a datos de producción.
 
-El MCP oficial expone Storage para configuración/listado de buckets, pero la carga binaria de PDFs puede requerir Dashboard o una interfaz propia. El acceso a las tablas no equivale a acceso automático al archivo binario privado: para analizar visualmente tablas, gráficos, capturas o esquemas del PDF original habrá que recuperar o compartir el archivo original con el asistente que vaya a revisarlo.
+El MCP oficial expone Storage para configuración/listado de buckets, pero la carga binaria de PDFs se realiza desde la interfaz de la plataforma mediante enlaces temporales de subida. El texto extraído está disponible en `documentos_paginas`; para analizar visualmente tablas, gráficos, capturas o esquemas habrá que descargar el PDF original desde la biblioteca y compartirlo con el asistente que vaya a revisarlo.
 Consulta orientativa para recuperar páginas de un tema:
 
 ```sql
@@ -87,18 +87,20 @@ limit 20;
 ```
 
 ### Flujo de incorporación de cada PDF
-1. Subir el PDF original al bucket privado `temario-pdfs`, dentro de una ruta ordenada por bloque y tema.
-2. Registrar el documento en `documentos`, asociándolo al tema y, si procede, al apartado.
-3. Extraer el texto página por página y guardarlo en `documentos_paginas`; verificar que el número de páginas coincide con el original.
-4. Revisar visualmente las páginas con tablas, diagramas, capturas o texto escaneado, porque la extracción de texto por sí sola puede perder información.
-5. Solo después de comprobar el documento, utilizarlo para crear preguntas y relacionarlas con su fuente y página.
+1. Abrir la sección **Documentos** de la plataforma.
+2. Introducir la clave privada de administración documental, configurada como secreto `TAI_DOCUMENT_UPLOAD_TOKEN` en Supabase Edge Functions.
+3. Elegir bloque/tema y, opcionalmente, apartado; seleccionar el PDF.
+4. La interfaz solicita un enlace temporal de subida, carga el original al bucket privado `temario-pdfs` y llama a la Edge Function `tai-documents`.
+5. La función calcula SHA-256, extrae el texto página por página, registra `documentos`, inserta `documentos_paginas` y crea una fuente de tipo `apuntes`.
+6. Revisar las páginas con tablas, diagramas, capturas o texto escaneado. Los PDF escaneados pueden necesitar OCR; la extracción automática no sustituye la comprobación visual.
 
-La carga de archivos y la extracción todavía no están automatizadas desde la interfaz de la plataforma. Hasta que se implemente ese flujo, la incorporación se hará de forma controlada y asistida, sin abrir permisos de escritura públicos.
+La clave de administración documental nunca se guarda en localStorage ni se incluye en el HTML; permanece en memoria de la pestaña mientras se utiliza la biblioteca.
 
-## Preparación para tests de varios temas
-- `intentos.bloque_id` permite identificar tests de bloque.
-- `intento_temas` y `intento_apartados` permiten registrar tests que abarquen varios temas o apartados.
-- La interfaz actual propuesta en la rama dinámica todavía ejecuta tests de un solo tema. La ampliación a tests de varios temas queda como siguiente fase técnica.
+## Tests de varios temas y bloques
+- La interfaz de la rama `feature/temario-dinamico-v2` permite seleccionar un tema individual o varios temas de cualquier bloque; también permite seleccionar todos los temas de un bloque.
+- Una vez cargada la selección, se puede practicar el conjunto completo o seleccionar apartados concretos de los temas elegidos.
+- Los intentos de varios temas se registran con `tema_id` nulo cuando corresponde, `bloque_id` si todos pertenecen al mismo bloque y las relaciones completas en `intento_temas` e `intento_apartados`.
+- El historial y el cálculo de errores se basan en las preguntas incluidas en la selección, no solo en un único `tema_id`.
 
 ## Seguridad
 - Nunca incluir `service_role` en el frontend.
@@ -109,6 +111,8 @@ La carga de archivos y la extracción todavía no están automatizadas desde la 
 
 ## Estado de desarrollo
 - La versión publicada debe seguir siendo utilizable.
-- La carga dinámica Bloque → Tema y la selección Tema completo / Por apartados están preparadas en la rama `feature/temario-dinamico-v2` y en el PR borrador correspondiente.
-- No incorporar ese cambio a `main` ni desplegarlo hasta probarlo en navegador.
-- El siguiente trabajo de contenido depende de los PDF originales: extraer índice completo, verificar tablas/esquemas/imágenes y solo entonces crear preguntas con página de referencia.
+- La carga dinámica Bloque → Tema, los tests de varios temas/bloques, la selección por apartados y la biblioteca documental están preparados en la rama `feature/temario-dinamico-v2` y en el PR borrador correspondiente.
+- Edge Function desplegada: `tai-documents` (requiere configurar el secreto `TAI_DOCUMENT_UPLOAD_TOKEN` antes de usar la biblioteca).
+- Se ha añadido un workflow de GitHub Actions en `main` para comprobar el HTML y la sintaxis de JavaScript en las actualizaciones del PR.
+- La interfaz todavía requiere validación real en navegador antes de integrar el PR y publicar los cambios.
+- El siguiente trabajo de contenido depende de los PDF originales: revisar índice, tablas/esquemas/imágenes y solo entonces crear preguntas con página de referencia.
