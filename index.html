@@ -1669,10 +1669,14 @@
     let ERROR_SUBTOPICS = [];
     async function loadAllQuestionsForErrors(force = false) {
       if (ALL_QUESTIONS_FOR_ERRORS && !force) return ALL_QUESTIONS_FOR_ERRORS;
-      const { data: qRows, error: qError } = await sb.from('preguntas')
-        .select('id,apartado_id,enunciado,explicacion').order('id');
-      if (qError) throw qError;
-      const questions = qRows || [];
+      const questions = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('preguntas')
+          .select('id,apartado_id,enunciado,explicacion').order('id').range(from, from + 999);
+        if (error) throw error;
+        questions.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
       if (!questions.length) { ALL_QUESTIONS_FOR_ERRORS = []; ERROR_SUBTOPICS = []; return []; }
       const { data: apRows, error: apError } = await sb.from('apartados')
         .select('id,codigo,nombre,tema_id');
@@ -1681,10 +1685,14 @@
       const optionRows = [];
       for (let i = 0; i < questions.length; i += 400) {
         const ids = questions.slice(i, i + 400).map(q => q.id);
-        const { data, error } = await sb.from('opciones')
-          .select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id', ids).order('orden');
-        if (error) throw error;
-        optionRows.push(...(data || []));
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await sb.from('opciones')
+            .select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id', ids)
+            .order('id').range(from, from + 999);
+          if (error) throw error;
+          optionRows.push(...(data || []));
+          if (!data || data.length < 1000) break;
+        }
       }
       const optsByQuestion = {};
       optionRows.forEach(o => (optsByQuestion[o.pregunta_id] ||= []).push(o));
@@ -1805,7 +1813,10 @@
       document.getElementById('view-quiz').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
       document.getElementById('view-documents').classList.add('hidden');
+      document.getElementById('view-latest').classList.add('hidden');
+      document.getElementById('view-question-review').classList.add('hidden');
       document.getElementById('view-errors').classList.remove('hidden');
+      document.getElementById('errors-theme-name').textContent = 'Todos los temas';
       document.getElementById('btn-home-nav').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -2234,6 +2245,9 @@
       // Switch views
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
+      document.getElementById('view-errors').classList.add('hidden');
+      document.getElementById('view-documents').classList.add('hidden');
+      document.getElementById('view-question-review').classList.add('hidden');
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
