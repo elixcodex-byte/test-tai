@@ -39,6 +39,14 @@
     return result;
   }
 
+  function compactThemeName(name, maxLength = 38) {
+    const clean = String(name || '').replace(/\\s+/g, ' ').trim();
+    if (clean.length <= maxLength) return clean;
+    const firstSentence = clean.split(/[.;:]/)[0].trim();
+    if (firstSentence.length <= maxLength) return firstSentence;
+    return clean.slice(0, maxLength - 1).trimEnd() + '…';
+  }
+
   function fillThemeOptions() {
     const select = document.getElementById('agenda-theme');
     if (!select || !Array.isArray(THEMES)) return;
@@ -46,13 +54,14 @@
     select.innerHTML = '<option value="">Sin vincular a un tema</option>';
     (BLOCKS || []).forEach(block => {
       const group = document.createElement('optgroup');
-      group.label = 'Bloque ' + block.orden + ' · ' + block.nombre;
+      group.label = 'Bloque ' + block.orden;
       THEMES.filter(theme => theme.bloque_id === block.id)
         .sort((a, b) => a.numero - b.numero)
         .forEach(theme => {
           const option = document.createElement('option');
           option.value = String(theme.id);
-          option.textContent = 'Tema ' + theme.numero + ' · ' + theme.nombre;
+          option.textContent = 'T' + theme.numero + ' · ' + compactThemeName(theme.nombre);
+          option.title = theme.nombre;
           group.appendChild(option);
         });
       if (group.children.length) select.appendChild(group);
@@ -65,7 +74,7 @@
     const theme = THEMES.find(item => String(item.id) === String(themeId));
     if (!theme) return '';
     const block = BLOCKS.find(item => item.id === theme.bloque_id);
-    return (block ? 'Bloque ' + block.orden + ' · ' : '') + 'Tema ' + theme.numero + ' · ' + theme.nombre;
+    return (block ? 'Bloque ' + block.orden + ' · ' : '') + 'T' + theme.numero + ' · ' + compactThemeName(theme.nombre);
   }
 
   function renderWeek() {
