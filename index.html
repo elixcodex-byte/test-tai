@@ -2172,7 +2172,7 @@
             <strong>Respuesta correcta:</strong> ${q.options[q.correctIndex]}
           </div>
           <div class="p-3.5 rounded-xl bg-slate-100/80 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
-            <strong class="text-slate-900">Explicación:</strong> ${q.explanation}
+            <strong class="text-slate-900">Explicación:</strong> ${escapeHTML(q.explanation)}
           </div>
         `;
         container.appendChild(card);
@@ -3105,6 +3105,12 @@
     /**
      * REVIEW LIST FILTERING
      */
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
     function filterReview(filterType) {
       state.reviewFilter = filterType;
 
@@ -3175,7 +3181,7 @@
           return `
             <div class="${optStyle}">
               <span class="${badgeStyle}">${letters[optIdx]}</span>
-              <span class="flex-1">${opt.text}</span>
+              <span class="flex-1 min-w-0 whitespace-normal break-words" style="overflow-wrap:anywhere">${escapeHTML(opt.text)}</span>
               ${tag}
             </div>
           `;
@@ -3191,7 +3197,7 @@
             ${statusBadge}
           </div>
           <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug">
-            ${index + 1}. ${q.question}
+            ${index + 1}. ${escapeHTML(q.question)}
           </h3>
           <div class="space-y-2">
             ${optionsHtml}
