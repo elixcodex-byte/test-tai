@@ -106,6 +106,7 @@
         </div>
         <button id="btn-home-nav" onclick="closeMobileMenu(); goHomeConfirm()" class="hidden text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Inicio / Configurar</button>
         <button id="btn-documents-nav" onclick="closeMobileMenu(); openDocumentsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Documentos</button>
+        <button id="btn-commands-nav" onclick="closeMobileMenu(); openCommandsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Comandos</button>
         <button id="btn-errors-nav" onclick="closeMobileMenu(); openErrorsView()" class="relative inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
           <span>Errores</span>
@@ -362,7 +363,51 @@
       <div id="latest-questions-list" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-3"><div class="p-6 text-center text-sm text-slate-500">Cargando...</div></div>
     </section>
 
-<!-- ==================== VIEW DOCUMENTS: PRIVATE PDF LIBRARY ==================== -->
+<!-- ==================== VIEW COMMANDS: LINUX COMMAND CATALOG ==================== -->
+    <section id="view-commands" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div class="max-w-3xl">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100">Bloque II · Tema 4 · Unix y Linux</span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">Comandos y sintaxis</h1>
+            <p class="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">Catálogo de consulta para aprender a reconocer, interpretar y escribir comandos. Busca por nombre, función, opción o ejemplo; guarda en favoritos los que quieras repasar.</p>
+          </div>
+          <div class="rounded-xl bg-indigo-50 border border-indigo-100 px-4 py-3 shrink-0">
+            <div id="commands-total-count" class="text-2xl font-extrabold text-indigo-700">Cargando...</div>
+            <div class="text-xs font-medium text-indigo-700">en el catálogo</div>
+          </div>
+        </div>
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
+          <label class="relative">
+            <span class="sr-only">Buscar comandos</span>
+            <input id="commands-search" type="search" placeholder="Buscar: chmod, -r, permisos, grep, redirecciones..." class="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100">
+          </label>
+          <button id="commands-clear" type="button" class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-100">Limpiar búsqueda</button>
+        </div>
+        <div class="mt-5">
+          <div class="flex items-center justify-between gap-3 mb-2">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Categorías</h2>
+            <span id="commands-count" class="text-xs text-slate-500">Mostrando fichas</span>
+          </div>
+          <div id="commands-categories" class="flex gap-2 overflow-x-auto pb-2"></div>
+        </div>
+      </div>
+      <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
+        <div class="flex items-start gap-3">
+          <span class="text-amber-700 text-lg font-bold">!</span>
+          <div>
+            <h2 class="text-sm font-bold text-amber-900">Antes de ejecutar comandos destructivos</h2>
+            <p class="text-xs sm:text-sm text-amber-800 mt-1 leading-relaxed">Comandos como rm -r, mkfs, fdisk, fsck o dd pueden borrar datos o dejar un sistema inaccesible si se usan mal. Aquí aparecen como material de estudio: no los ejecutes sobre discos o archivos reales sin verificar antes cada argumento y el dispositivo de destino.</p>
+          </div>
+        </div>
+      </div>
+      <div id="commands-list" class="space-y-3">
+        <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Cargando catálogo...</div>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">Contenido inicial organizado a partir de los apuntes y del anexo de comandos del Tema 4. La sintaxis puede variar ligeramente según la distribución, la shell o la implementación instalada; se indicarán esas diferencias cuando sean relevantes.</p>
+    </section>
+
+    <!-- ==================== VIEW DOCUMENTS: PRIVATE PDF LIBRARY ==================== -->
     <section id="view-documents" class="hidden space-y-6">
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
         <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-6">
@@ -856,8 +901,10 @@
       closeMobileMenu();
       ['view-setup','view-quiz','view-results','view-errors','view-documents'].forEach(id => document.getElementById(id).classList.add('hidden'));
       document.getElementById('view-latest').classList.remove('hidden');
+      document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       document.getElementById('btn-documents-nav').classList.add('hidden');
+      document.getElementById('btn-commands-nav').classList.remove('hidden');
       const blockSelect = document.getElementById('latest-block');
       if (blockSelect.options.length === 1) BLOCKS.forEach(b => {
         const option = document.createElement('option');
@@ -1257,6 +1304,7 @@
       document.getElementById('view-errors').classList.add('hidden');
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-documents').classList.remove('hidden');
+      document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (DOCUMENT_ADMIN_TOKEN) {
@@ -1832,6 +1880,7 @@
       document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-errors').classList.remove('hidden');
+      document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('errors-theme-name').textContent = 'Todos los temas';
       document.getElementById('btn-home-nav').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2264,9 +2313,11 @@
       document.getElementById('view-errors').classList.add('hidden');
       document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-latest').classList.add('hidden');
+      document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       document.getElementById('btn-documents-nav').classList.add('hidden');
+      document.getElementById('btn-commands-nav').classList.add('hidden');
 
       // Mode pill
       const modePill = document.getElementById('quiz-mode-pill');
@@ -2659,6 +2710,7 @@
       document.getElementById('view-errors').classList.add('hidden');
       document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-latest').classList.add('hidden');
+      document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
       if (CURRENT_THEME) {
         const currentBlock = BLOCKS.find(b => b.id === CURRENT_THEME.bloque_id);
@@ -2667,6 +2719,7 @@
         document.getElementById('results-theme-name').textContent = 'Tema ' + CURRENT_THEME.numero;
       }
       document.getElementById('btn-documents-nav').classList.remove('hidden');
+      document.getElementById('btn-commands-nav').classList.remove('hidden');
       refreshErrorsBadge();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -2988,5 +3041,6 @@
   </script>
 
 </div>
+<script src="./commands.js?v=1"></script>
 </body>
 </html>
