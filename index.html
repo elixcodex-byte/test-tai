@@ -1053,12 +1053,22 @@
         }
         const ids = filtered.map(q => q.id);
         const results2 = await Promise.all([
-          sb.from('opciones').select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id', ids).order('orden'),
           sb.from('pregunta_fuentes').select('pregunta_id,fuentes_preguntas(titulo,nombre_archivo)').in('pregunta_id', ids)
         ]);
-        if (results2[0].error) throw results2[0].error;
+        const optionRows = [];
+        for (let i = 0; i < ids.length; i += 400) {
+          const batchIds = ids.slice(i, i + 400);
+          for (let from = 0; ; from += 1000) {
+            const { data, error } = await sb.from('opciones')
+              .select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id', batchIds)
+              .order('id').range(from, from + 999);
+            if (error) throw error;
+            optionRows.push(...(data || []));
+            if (!data || data.length < 1000) break;
+          }
+        }
         const optsById = {};
-        (results2[0].data || []).forEach(o => (optsById[o.pregunta_id] = optsById[o.pregunta_id] || []).push(o));
+        optionRows.forEach(o => (optsById[o.pregunta_id] = optsById[o.pregunta_id] || []).push(o));
         const sourceById = {};
         if (!results2[1].error) (results2[1].data || []).forEach(s => {
           const src = Array.isArray(s.fuentes_preguntas) ? s.fuentes_preguntas[0] : s.fuentes_preguntas;
@@ -1249,11 +1259,17 @@
       const qIds = qRows.map(q => q.id);
       let optRows = [];
       if (qIds.length > 0) {
-        const { data, error: optErr } = await sb
-          .from('opciones').select('id,pregunta_id,texto,es_correcta,orden')
-          .in('pregunta_id', qIds).order('orden');
-        if (optErr) throw new Error('Error cargando opciones: ' + optErr.message);
-        optRows = data;
+        for (let i = 0; i < qIds.length; i += 400) {
+          const batchIds = qIds.slice(i, i + 400);
+          for (let from = 0; ; from += 1000) {
+            const { data, error: optErr } = await sb
+              .from('opciones').select('id,pregunta_id,texto,es_correcta,orden')
+              .in('pregunta_id', batchIds).order('id').range(from, from + 999);
+            if (optErr) throw new Error('Error cargando opciones: ' + optErr.message);
+            optRows.push(...(data || []));
+            if (!data || data.length < 1000) break;
+          }
+        }
       }
       const optsByPregunta = {};
       optRows.forEach(o => {
