@@ -39,7 +39,7 @@
     return result;
   }
 
-  function compactThemeName(name, maxLength = 38) {
+  function compactThemeName(name, maxLength = 26) {
     const clean = String(name || '').replace(/\\s+/g, ' ').trim();
     if (clean.length <= maxLength) return clean;
     const firstSentence = clean.split(/[.;:]/)[0].trim();
