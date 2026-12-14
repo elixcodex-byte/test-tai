@@ -440,12 +440,12 @@
         <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
           <h2 class="text-lg font-bold text-slate-900 mb-1">Añadir una tarea</h2>
           <p class="text-xs text-slate-500 mb-5">Por ejemplo: «Repasar Tema 1 completo» de 17:00 a 18:30.</p>
-          <form id="agenda-form" class="space-y-3">
+          <form id="agenda-form" class="space-y-3 min-w-0">
             <label class="block text-xs font-semibold text-slate-600">Qué vas a estudiar
               <input id="agenda-title" type="text" maxlength="180" required placeholder="Ej. Repasar Linux básico" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800">
             </label>
-            <label class="block text-xs font-semibold text-slate-600">Vincular con un tema (opcional)
-              <select id="agenda-theme" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"><option value="">Sin vincular a un tema</option></select>
+            <label class="block min-w-0 text-xs font-semibold text-slate-600">Vincular con un tema (opcional)
+              <select id="agenda-theme" class="mt-1.5 block w-full min-w-0 max-w-full truncate box-border rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"><option value="">Sin vincular a un tema</option></select>
             </label>
             <label class="block text-xs font-semibold text-slate-600">Fecha
               <input id="agenda-date" type="date" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800">
