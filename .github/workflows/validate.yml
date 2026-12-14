@@ -35,6 +35,8 @@ jobs:
           print(f"HTML parsed; found {len(inline_scripts)} inline script blocks.")
           PY
           node --check /tmp/tai-inline.js
+          node --check agenda.js
+          node --check commands.js
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2
