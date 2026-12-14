@@ -2026,7 +2026,7 @@
       const stats = await fetchErrorStats();
       const rows = buildFrequentErrorsRows(stats);
       if (rows.length === 0) return;
-      const pool = rows.map(r => r.question);
+      let pool = rows.map(r => r.question);
       ACTIVE_THEME_IDS = [...new Set(pool.map(q => q.themeId).filter(Boolean))];
       TEMA_ID = ACTIVE_THEME_IDS.length === 1 ? ACTIVE_THEME_IDS[0] : null;
       SUBTOPICS = ERROR_SUBTOPICS;
