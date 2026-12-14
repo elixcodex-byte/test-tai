@@ -165,6 +165,29 @@
         <button type="button" onclick="openLatestQuestionsView()" class="shrink-0 px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">Ver novedades</button>
       </div>
 
+      <section id="special-linux-panel" class="hidden bg-white rounded-2xl shadow-sm border border-violet-200 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-100 text-xs font-bold">Entrenamiento especial · Linux</span>
+            <h2 class="text-lg font-extrabold text-slate-900 mt-2">Preguntas clave y preguntas chungas</h2>
+            <p class="text-sm text-slate-600 mt-1">Dos bloques independientes para el Bloque II · Tema 4. Puedes hacerlos en modo estudio o simulacro y utilizar el número de preguntas seleccionado abajo.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-900">Preguntas clave</h3><span id="special-key-count" class="text-xs font-bold text-sky-800 bg-sky-100 px-2 py-1 rounded-lg">0</span></div>
+            <p class="text-xs text-slate-600">Definiciones, funciones, conceptos básicos, nomenclaturas y diferencias imprescindibles.</p>
+            <button type="button" id="special-key-btn" onclick="startCategorizedQuiz('clave')" class="w-full mt-1 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed">Practicar preguntas clave</button>
+          </div>
+          <div class="rounded-xl border border-violet-200 bg-violet-50/60 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-900">Preguntas chungas</h3><span id="special-hard-count" class="text-xs font-bold text-violet-800 bg-violet-100 px-2 py-1 rounded-lg">0</span></div>
+            <p class="text-xs text-slate-600">Matices, excepciones, opciones muy parecidas y confusiones típicas de examen. Difíciles, pero siempre justas y explicables.</p>
+            <button type="button" id="special-hard-btn" onclick="startCategorizedQuiz('chunga')" class="w-full mt-1 px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed">Enfrentar preguntas chungas</button>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500">La selección de preguntas se mantiene separada del banco ordinario; tus resultados seguirán guardándose en el historial habitual.</p>
+      </section>
+
       <!-- Configuration Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
@@ -1152,12 +1175,45 @@
         await refreshErrorsBadge().catch(e => console.warn('No se pudo actualizar el contador de errores', e));
         document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
         document.getElementById('total-subtopics-count').textContent = SUBTOPICS.length;
+        updateSpecialLinuxPanel();
         alertBox.classList.add('hidden');
       } catch (e) {
         if (loadToken !== THEME_LOAD_TOKEN) return;
         console.error(e); alertBox.textContent = 'No se pudieron cargar las preguntas de este tema: ' + e.message;
         alertBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
       }
+    }
+
+    function updateSpecialLinuxPanel() {
+      const panel = document.getElementById('special-linux-panel');
+      if (!panel) return;
+      const isLinuxTopic = Number(TEMA_ID) === 14;
+      panel.classList.toggle('hidden', !isLinuxTopic);
+      if (!isLinuxTopic) return;
+      const keyCount = QUESTION_BANK.filter(q => q.category === 'clave').length;
+      const hardCount = QUESTION_BANK.filter(q => q.category === 'chunga').length;
+      document.getElementById('special-key-count').textContent = keyCount + ' preguntas';
+      document.getElementById('special-hard-count').textContent = hardCount + ' preguntas';
+      document.getElementById('special-key-btn').disabled = keyCount === 0;
+      document.getElementById('special-hard-btn').disabled = hardCount === 0;
+    }
+
+    function startCategorizedQuiz(category) {
+      if (Number(TEMA_ID) !== 14) return;
+      let pool = QUESTION_BANK.filter(q => q.category === category);
+      if (!pool.length) {
+        const alertBox = document.getElementById('setup-alert');
+        alertBox.textContent = 'Todavía no hay preguntas de esta categoría para el tema seleccionado.';
+        alertBox.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+      state.shuffleQuestions = document.getElementById('opt-shuffle-q').checked;
+      state.shuffleOptions = document.getElementById('opt-shuffle-opt').checked;
+      state.useTimer = document.getElementById('opt-timer').checked;
+      if (state.shuffleQuestions) pool = shuffleArray(pool);
+      if (state.questionCount !== 'all') pool = pool.slice(0, parseInt(state.questionCount, 10));
+      launchQuizSession(pool, state.mode);
     }
 
     async function loadQuestionBankFromSupabase(themeId) {
@@ -1184,7 +1240,7 @@
       const apIds = apRows.map(a => a.id);
       let qRows = [];
       if (apIds.length) {
-        const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion')
+        const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test')
           .in('apartado_id', apIds).eq('activa', true);
         if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
         qRows = data || [];
@@ -1215,7 +1271,8 @@
           options: opts.map(o => o.texto),
           optionIds: opts.map(o => o.id),
           correctIndex: opts.findIndex(o => o.es_correcta),
-          explanation: q.explicacion
+          explanation: q.explicacion,
+          category: q.categoria_test || null
         };
       });
     }
