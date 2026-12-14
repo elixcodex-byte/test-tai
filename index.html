@@ -1052,9 +1052,8 @@
           return;
         }
         const ids = filtered.map(q => q.id);
-        const results2 = await Promise.all([
-          sb.from('pregunta_fuentes').select('pregunta_id,fuentes_preguntas(titulo,nombre_archivo)').in('pregunta_id', ids)
-        ]);
+        const sourceResult = await sb.from('pregunta_fuentes')
+          .select('pregunta_id,fuentes_preguntas(titulo,nombre_archivo)').in('pregunta_id', ids);
         const optionRows = [];
         for (let i = 0; i < ids.length; i += 400) {
           const batchIds = ids.slice(i, i + 400);
@@ -1070,7 +1069,7 @@
         const optsById = {};
         optionRows.forEach(o => (optsById[o.pregunta_id] = optsById[o.pregunta_id] || []).push(o));
         const sourceById = {};
-        if (!results2[1].error) (results2[1].data || []).forEach(s => {
+        if (!sourceResult.error) (sourceResult.data || []).forEach(s => {
           const src = Array.isArray(s.fuentes_preguntas) ? s.fuentes_preguntas[0] : s.fuentes_preguntas;
           if (src) sourceById[s.pregunta_id] = src.titulo || src.nombre_archivo || 'Documento de apuntes';
         });
