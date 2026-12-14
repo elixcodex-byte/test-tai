@@ -244,6 +244,7 @@
       return;
     }
     const payload = { fecha, hora_inicio, hora_fin, titulo, notas: notas || null, tema_id: themeValue ? Number(themeValue) : null };
+    const wasEditing = Boolean(editingTaskId);
     const button = document.getElementById('agenda-submit');
     button.disabled = true;
     button.textContent = 'Guardando…';
@@ -256,7 +257,7 @@
       document.getElementById('agenda-date').value = selectedDate;
       resetAgendaForm();
       await loadAgendaWeek();
-      setStatus(editingTaskId ? 'Tarea actualizada.' : 'Tarea añadida a la agenda.');
+      setStatus(wasEditing ? 'Tarea actualizada.' : 'Tarea añadida a la agenda.');
     } catch (error) {
       setStatus('No se pudo guardar la tarea: ' + (error.message || error), true);
     } finally {
