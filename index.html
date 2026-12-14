@@ -61,6 +61,18 @@
     }
     .option-card {
       transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+      min-width: 0;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    #q-options-list { min-width: 0; width: 100%; }
+    #q-options-list > button { min-height: 64px; height: auto; }
+    #q-options-list > button > span:nth-child(2) {
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: normal;
     }
     .option-card:active:not(:disabled) {
       transform: scale(0.995);
@@ -2623,12 +2635,27 @@
           }
         }
 
-        btn.className = cardClass;
-        btn.innerHTML = `
-          <span class="${badgeClass}">${letters[optIdx]}</span>
-          <span class="text-sm sm:text-[15px] leading-snug flex-1 font-medium">${opt.text}</span>
-          ${statusIcon}
-        `;
+        btn.className = cardClass + ' min-w-0 flex-wrap';
+        btn.setAttribute('aria-label', 'Respuesta ' + letters[optIdx] + ': ' + String(opt.text ?? ''));
+        const letterBadge = document.createElement('span');
+        letterBadge.className = badgeClass;
+        letterBadge.textContent = letters[optIdx];
+        const optionText = document.createElement('span');
+        optionText.className = 'text-sm sm:text-[15px] leading-snug flex-1 min-w-0 font-medium whitespace-normal break-words';
+        optionText.style.overflowWrap = 'anywhere';
+        optionText.textContent = String(opt.text ?? '');
+        btn.append(letterBadge, optionText);
+        if (isStudyAnswered && opt.isCorrect) {
+          const correctTag = document.createElement('span');
+          correctTag.className = 'ml-auto text-emerald-600 font-bold text-xs shrink-0';
+          correctTag.textContent = '✓ Correcta';
+          btn.appendChild(correctTag);
+        } else if (isStudyAnswered && q.userAnswer === optIdx) {
+          const chosenTag = document.createElement('span');
+          chosenTag.className = 'ml-auto text-rose-600 font-bold text-xs shrink-0';
+          chosenTag.textContent = '✕ Tu elección';
+          btn.appendChild(chosenTag);
+        }
         optionsContainer.appendChild(btn);
       });
 
