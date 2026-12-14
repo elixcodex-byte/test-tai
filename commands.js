@@ -16,7 +16,7 @@ function openCommandsView(){
  ['view-setup','view-quiz','view-results','view-errors','view-documents','view-latest'].forEach(id=>{const n=document.getElementById(id);if(n)n.classList.add('hidden')});
  document.getElementById('view-commands').classList.remove('hidden');
  document.getElementById('btn-home-nav').classList.remove('hidden');
- document.getElementById('btn-documents-nav').classList.add('hidden');
+ document.getElementById('btn-documents-nav').classList.remove('hidden');
  renderCommands();
  window.scrollTo({top:0,behavior:'smooth'});
 }
