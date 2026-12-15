@@ -1538,6 +1538,12 @@
         state.multiSelectionDirty = false;
         TEMA_ID = ids.length === 1 ? ids[0] : null;
         CURRENT_THEME = ids.length === 1 ? THEMES.find(t => t.id === ids[0]) : null;
+        if (ids.length !== 1) {
+          document.getElementById('special-linux-panel').classList.add('hidden');
+          document.getElementById('special-relational-panel').classList.add('hidden');
+        } else {
+          updateSpecialLinuxPanel();
+        }
         const selectedThemes = THEMES.filter(t => ids.includes(t.id));
         const blockIds = [...new Set(selectedThemes.map(t => t.bloque_id))];
         const blockNames = blockIds.map(id => BLOCKS.find(b => b.id === id)?.nombre || '').filter(Boolean);
