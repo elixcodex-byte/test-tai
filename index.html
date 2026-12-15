@@ -144,7 +144,7 @@
               Banco de preguntas · Temario TAI completo
             </div>
             <h1 id="selected-theme-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Cargando temario...
+              ¡Bienvenida a tu espacio de estudio!
             </h1>
             <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
               Selecciona cualquiera de los 33 temas de los cuatro bloques. Los apartados y las preguntas disponibles se cargarán según el tema elegido.
@@ -197,7 +197,20 @@
             <button type="button" id="special-hard-btn" onclick="startCategorizedQuiz('chunga')" class="w-full mt-1 px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed">Enfrentar preguntas chungas</button>
           </div>
         </div>
-        <p class="text-xs text-slate-500">La selección de preguntas se mantiene separada del banco ordinario; tus resultados seguirán guardándose en el historial habitual.</p>
+        <div class="pt-4 border-t border-slate-100 space-y-3">
+          <div>
+            <h3 class="font-bold text-slate-900">Entrenamiento por familias · Linux</h3>
+            <p class="text-xs text-slate-600 mt-1">Practica por separado los conceptos que suelen confundirse: comandos, redes, entorno gráfico e impresión.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="startLinuxFamilyQuiz('commands')" class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left text-sm font-semibold"><span>⌨️ Comandos Linux</span><span id="linux-family-count-commands" class="text-xs text-slate-500">0</span></button>
+            <button type="button" onclick="startLinuxFamilyQuiz('network')" class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left text-sm font-semibold"><span>🌐 Redes y herramientas</span><span id="linux-family-count-network" class="text-xs text-slate-500">0</span></button>
+            <button type="button" onclick="startLinuxFamilyQuiz('graphics')" class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left text-sm font-semibold"><span>🖥️ Entorno gráfico</span><span id="linux-family-count-graphics" class="text-xs text-slate-500">0</span></button>
+            <button type="button" onclick="startLinuxFamilyQuiz('printing')" class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left text-sm font-semibold"><span>🖨️ Impresión</span><span id="linux-family-count-printing" class="text-xs text-slate-500">0</span></button>
+            <button type="button" onclick="startLinuxFamilyQuiz('concepts')" class="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-left text-sm font-semibold sm:col-span-2"><span>🧠 Asociaciones y conceptos que se confunden</span><span id="linux-family-count-concepts" class="text-xs text-slate-500">0</span></button>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500">La selección de preguntas se mantiene separada del banco ordinario y de las preguntas clave/chungas; tus resultados seguirán guardándose en el historial habitual.</p>
       </section>
 
       <!-- Configuration Grid -->
@@ -850,6 +863,19 @@
           </button>
         </div>
 
+        <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="block text-xs font-semibold text-slate-600">Filtrar por bloque
+            <select id="errors-block-filter" onchange="applyErrorsFilters('block')" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+              <option value="all">Todos los bloques</option>
+            </select>
+          </label>
+          <label class="block text-xs font-semibold text-slate-600">Filtrar por tema
+            <select id="errors-theme-filter" onchange="applyErrorsFilters('theme')" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+              <option value="all">Todos los temas</option>
+            </select>
+          </label>
+        </div>
+
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
           <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
             <div class="text-xs font-bold uppercase text-slate-600">Intentos registrados</div>
@@ -1217,6 +1243,7 @@
       document.getElementById('special-hard-count').textContent = hardCount + ' preguntas';
       document.getElementById('special-key-btn').disabled = keyCount === 0;
       document.getElementById('special-hard-btn').disabled = hardCount === 0;
+      updateLinuxFamilyCounts();
     }
 
     function startCategorizedQuiz(category) {
@@ -1237,13 +1264,50 @@
       launchQuizSession(pool, state.mode);
     }
 
+
+    function classifyLinuxFamily(q) {
+      const text = [q.question, q.explanation, ...(q.options || [])].join(' ').toLowerCase();
+      if (/cups|ipp|\blpadmin\b|\blpstat\b|\blpq\b|\blpr\b|\blp\b|\bcancel\b|impresor|impresión/.test(text)) return 'printing';
+      if (/x11|x-windows|wayland|gtk|\bqt\b|gnome|kde|mutter|kwin|xfce|servidor gráfico|entorno gráfico/.test(text)) return 'graphics';
+      if (/iproute2|net-tools|\bifconfig\b|\bnetstat\b|\bss\b|\bip addr\b|\bip link\b|\bip route\b|\bip neigh\b|\bping\b|\btraceroute\b|\bnslookup\b|\bdig\b|\bhost\b|\bdns\b|\b\/etc\/services\b|puerto|interfaz de red|tabla de rutas|vecinos/.test(text)) return 'network';
+      if (/\b(ls|cd|pwd|mkdir|rmdir|touch|cp|mv|rm|chmod|chown|chgrp|grep|find|locate|which|whereis|cat|less|more|head|tail|sort|uniq|cut|awk|sed|tar|gzip|gunzip|zip|unzip|ps|top|htop|kill|killall|jobs|fg|bg|nohup|nice|renice|df|du|mount|umount|ln|stat|file|lsof)\b/.test(text)) return 'commands';
+      return 'concepts';
+    }
+
+    function updateLinuxFamilyCounts() {
+      const counts = {commands:0, network:0, graphics:0, printing:0, concepts:0};
+      QUESTION_BANK.forEach(q => { counts[classifyLinuxFamily(q)]++; });
+      Object.entries(counts).forEach(([family,count]) => {
+        const el = document.getElementById('linux-family-count-' + family);
+        if (el) el.textContent = count + ' preg.';
+      });
+    }
+
+    function startLinuxFamilyQuiz(family) {
+      if (Number(TEMA_ID) !== 14) return;
+      let pool = QUESTION_BANK.filter(q => classifyLinuxFamily(q) === family);
+      if (!pool.length) {
+        const alertBox = document.getElementById('setup-alert');
+        alertBox.textContent = 'Todavía no hay preguntas disponibles en esta familia.';
+        alertBox.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+      state.shuffleQuestions = document.getElementById('opt-shuffle-q').checked;
+      state.shuffleOptions = document.getElementById('opt-shuffle-opt').checked;
+      state.useTimer = document.getElementById('opt-timer').checked;
+      if (state.shuffleQuestions) pool = shuffleArray(pool);
+      if (state.questionCount !== 'all') pool = pool.slice(0, parseInt(state.questionCount, 10));
+      launchQuizSession(pool, state.mode);
+    }
+
     async function loadQuestionBankFromSupabase(themeId) {
       const { data: temaRow, error: temaErr } = await sb
         .from('temas').select('id,bloque_id,numero,nombre').eq('id', themeId).single();
       if (temaErr || !temaRow) throw new Error('No se encontró el tema seleccionado: ' + (temaErr ? temaErr.message : ''));
       TEMA_ID = temaRow.id; CURRENT_THEME = temaRow;
       const block = BLOCKS.find(b => b.id === temaRow.bloque_id);
-      document.getElementById('selected-theme-title').textContent = 'Tema ' + temaRow.numero + ': ' + temaRow.nombre;
+      document.getElementById('selected-theme-title').textContent = '¡Bienvenida a tu espacio de estudio!';
       document.getElementById('header-block-name').textContent = block ? block.nombre : 'TAI';
       document.getElementById('header-theme-name').textContent = 'Tema ' + temaRow.numero;
       document.getElementById('errors-theme-name').textContent = 'Tema ' + temaRow.numero;
@@ -1420,9 +1484,7 @@
         const selectedThemes = THEMES.filter(t => ids.includes(t.id));
         const blockIds = [...new Set(selectedThemes.map(t => t.bloque_id))];
         const blockNames = blockIds.map(id => BLOCKS.find(b => b.id === id)?.nombre || '').filter(Boolean);
-        document.getElementById('selected-theme-title').textContent = ids.length === 1
-          ? 'Tema ' + selectedThemes[0].numero + ': ' + selectedThemes[0].nombre
-          : 'Test de ' + ids.length + ' temas';
+        document.getElementById('selected-theme-title').textContent = '¡Bienvenida a tu espacio de estudio!';
         document.getElementById('header-block-name').textContent = blockNames.length === 1 ? blockNames[0] : 'Varios bloques';
         document.getElementById('header-theme-name').textContent = ids.length === 1 ? 'Tema ' + selectedThemes[0].numero : ids.length + ' temas seleccionados';
         document.getElementById('errors-theme-name').textContent = ids.length === 1 ? 'Tema ' + selectedThemes[0].numero : ids.length + ' temas';
@@ -2002,7 +2064,15 @@
           };
         })
         .filter(Boolean)
-        .sort((a, b) => b.wrong - a.wrong || b.failRate - a.failRate);
+        .sort((a, b) => {
+          const blockA = BLOCKS.findIndex(x => x.id === a.question.blockId);
+          const blockB = BLOCKS.findIndex(x => x.id === b.question.blockId);
+          if (blockA !== blockB) return blockA - blockB;
+          const themeA = THEMES.find(x => x.id === a.question.themeId);
+          const themeB = THEMES.find(x => x.id === b.question.themeId);
+          if ((themeA?.numero || 0) !== (themeB?.numero || 0)) return (themeA?.numero || 0) - (themeB?.numero || 0);
+          return b.wrong - a.wrong || b.failRate - a.failRate;
+        });
       return rows;
     }
 
@@ -2023,6 +2093,65 @@
       }
     }
 
+
+    let CURRENT_ERROR_STATS = null;
+    let CURRENT_ERROR_ROWS = [];
+    let ERROR_BLOCK_FILTER = 'all';
+    let ERROR_THEME_FILTER = 'all';
+
+    function populateErrorsFilters() {
+      const blockSelect = document.getElementById('errors-block-filter');
+      const themeSelect = document.getElementById('errors-theme-filter');
+      if (!blockSelect || !themeSelect) return;
+      const previousBlock = ERROR_BLOCK_FILTER;
+      blockSelect.innerHTML = '<option value="all">Todos los bloques</option>';
+      BLOCKS.forEach(block => {
+        const option = document.createElement('option');
+        option.value = String(block.id);
+        option.textContent = block.nombre;
+        blockSelect.appendChild(option);
+      });
+      blockSelect.value = previousBlock;
+      updateErrorsThemeOptions();
+    }
+
+    function updateErrorsThemeOptions() {
+      const themeSelect = document.getElementById('errors-theme-filter');
+      if (!themeSelect) return;
+      const previousTheme = ERROR_THEME_FILTER;
+      themeSelect.innerHTML = '<option value="all">Todos los temas</option>';
+      THEMES.filter(theme => ERROR_BLOCK_FILTER === 'all' || String(theme.bloque_id) === ERROR_BLOCK_FILTER)
+        .forEach(theme => {
+          const option = document.createElement('option');
+          option.value = String(theme.id);
+          const block = BLOCKS.find(b => b.id === theme.bloque_id);
+          option.textContent = (block ? block.nombre + ' · ' : '') + 'Tema ' + theme.numero;
+          themeSelect.appendChild(option);
+        });
+      themeSelect.value = [...themeSelect.options].some(o => o.value === previousTheme) ? previousTheme : 'all';
+      ERROR_THEME_FILTER = themeSelect.value;
+    }
+
+    function applyErrorsFilters(changed = 'theme') {
+      const blockSelect = document.getElementById('errors-block-filter');
+      const themeSelect = document.getElementById('errors-theme-filter');
+      if (changed === 'block') {
+        ERROR_BLOCK_FILTER = blockSelect ? blockSelect.value : 'all';
+        ERROR_THEME_FILTER = 'all';
+        updateErrorsThemeOptions();
+      } else {
+        ERROR_THEME_FILTER = themeSelect ? themeSelect.value : 'all';
+      }
+      if (CURRENT_ERROR_STATS) renderErrorsView(CURRENT_ERROR_STATS, CURRENT_ERROR_ROWS);
+    }
+
+    function getFilteredErrorRows(rows) {
+      return rows.filter(({question:q}) =>
+        (ERROR_BLOCK_FILTER === 'all' || String(q.blockId) === ERROR_BLOCK_FILTER) &&
+        (ERROR_THEME_FILTER === 'all' || String(q.themeId) === ERROR_THEME_FILTER)
+      );
+    }
+
     async function openErrorsView() {
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-quiz').classList.add('hidden');
@@ -2033,6 +2162,9 @@
       document.getElementById('view-errors').classList.remove('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('errors-theme-name').textContent = 'Todos los temas';
+      ERROR_BLOCK_FILTER = 'all';
+      ERROR_THEME_FILTER = 'all';
+      populateErrorsFilters();
       document.getElementById('btn-home-nav').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -2042,6 +2174,8 @@
       try {
         const stats = await fetchErrorStats();
         const rows = buildFrequentErrorsRows(stats);
+        CURRENT_ERROR_STATS = stats;
+        CURRENT_ERROR_ROWS = rows;
         renderErrorsView(stats, rows);
       } catch (e) {
         console.error(e);
@@ -2051,7 +2185,7 @@
 
     async function repeatFrequentErrors(targetMode) {
       const stats = await fetchErrorStats();
-      const rows = buildFrequentErrorsRows(stats);
+      const rows = getFilteredErrorRows(buildFrequentErrorsRows(stats));
       if (rows.length === 0) return;
       let pool = rows.map(r => r.question);
       ACTIVE_THEME_IDS = [...new Set(pool.map(q => q.themeId).filter(Boolean))];
@@ -2142,10 +2276,11 @@
       const container = document.getElementById('errors-questions-container');
       container.innerHTML = '';
 
-      if (rows.length === 0) {
+      const filteredRows = getFilteredErrorRows(rows);
+      if (filteredRows.length === 0) {
         container.innerHTML = `
           <div class="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm">
-            Aún no has fallado ninguna pregunta registrada. En cuanto termines un test, aquí aparecerán las que más te cuesten.
+            No hay preguntas falladas para este filtro. Prueba con otro bloque o tema.
           </div>
         `;
         document.getElementById('errors-action-controls').classList.add('hidden');
@@ -2153,7 +2288,18 @@
       }
       document.getElementById('errors-action-controls').classList.remove('hidden');
 
-      rows.forEach(({ question: q, seen, wrong, failRate }) => {
+      let previousGroup = '';
+      filteredRows.forEach(({ question: q, seen, wrong, failRate }) => {
+        const block = BLOCKS.find(b => b.id === q.blockId);
+        const theme = THEMES.find(t => t.id === q.themeId);
+        const groupTitle = (block ? block.nombre : 'Bloque') + ' · Tema ' + (theme ? theme.numero : '?');
+        if (groupTitle !== previousGroup) {
+          const heading = document.createElement('h2');
+          heading.className = 'text-base font-extrabold text-slate-800 pt-3 pb-1 border-b border-slate-200';
+          heading.textContent = groupTitle;
+          container.appendChild(heading);
+          previousGroup = groupTitle;
+        }
         const subObj = ERROR_SUBTOPICS.find(s => s.id === q.subtopic);
         const pct = Math.round(failRate * 100);
         const card = document.createElement('div');
@@ -2879,6 +3025,7 @@
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-agenda').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
+      document.getElementById('selected-theme-title').textContent = '¡Bienvenida a tu espacio de estudio!';
       if (CURRENT_THEME) {
         const currentBlock = BLOCKS.find(b => b.id === CURRENT_THEME.bloque_id);
         document.getElementById('header-block-name').textContent = currentBlock ? currentBlock.nombre : 'TAI';
