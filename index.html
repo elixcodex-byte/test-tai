@@ -506,6 +506,14 @@
       <section id="relational-definitions-panel" class="hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3"><div><span class="text-xs font-bold uppercase tracking-wider text-violet-700">Entrenamiento de memoria</span><h2 class="text-xl font-extrabold text-slate-900 mt-1">Definiciones, correspondencias y notaciones</h2><p class="text-sm text-slate-600 mt-1">Preguntas directas, con cuatro opciones. Las explicaciones mantienen las distinciones y cautelas de tus apuntes.</p></div><button type="button" onclick="closeRelationalDefinitionsTest()" class="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold hover:bg-slate-50">← Volver a las fichas</button></div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div class="text-xs font-bold text-slate-800">Modalidad de práctica</div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="rel-def-mode-study" onclick="setRelationalDefinitionsMode('study')" class="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">Modo estudio</button>
+              <button type="button" id="rel-def-mode-exam" onclick="setRelationalDefinitionsMode('exam')" class="px-3 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700">Modo examen</button>
+            </div>
+            <p class="text-[11px] text-slate-500">Estudio: explicación al responder. Examen: corrección al finalizar.</p>
+          </div>
           <div id="rel-def-category-list" class="flex flex-wrap gap-2"></div>
           <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4"><span id="rel-def-count" class="text-xs text-slate-500">Selecciona una familia para practicar.</span><button id="rel-def-start" type="button" onclick="startRelationalDefinitionsQuiz()" class="px-5 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold">Comenzar test</button></div>
         </div>
