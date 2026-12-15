@@ -118,8 +118,8 @@
         </div>
         <button id="btn-home-nav" onclick="closeMobileMenu(); goHomeConfirm()" class="hidden text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Inicio / Configurar</button>
         <button id="btn-documents-nav" onclick="closeMobileMenu(); openDocumentsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Documentos</button>
-        <button id="btn-commands-nav" onclick="closeMobileMenu(); openCommandsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Comandos</button>
-        <button id="btn-relational-study-nav" onclick="closeMobileMenu(); openRelationalStudyView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Álgebra y cálculo</button>
+        <button id="btn-commands-nav" style="display:none" onclick="closeMobileMenu(); openCommandsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Comandos</button>
+        <button id="btn-relational-study-nav" style="display:none" onclick="closeMobileMenu(); openRelationalStudyView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Álgebra y cálculo</button>
         <button id="btn-agenda-nav" onclick="closeMobileMenu(); openAgendaView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Agenda</button>
         <button id="btn-errors-nav" onclick="closeMobileMenu(); openErrorsView()" class="relative inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
@@ -199,6 +199,7 @@
           </div>
         </div>
         <div class="pt-4 border-t border-slate-100 space-y-3">
+          <button type="button" onclick="openCommandsView()" class="px-4 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-bold">Abrir catálogo de comandos y sintaxis</button>
           <div>
             <h3 class="font-bold text-slate-900">Entrenamiento por familias · Linux</h3>
             <p class="text-xs text-slate-600 mt-1">Practica por separado los conceptos que suelen confundirse: comandos, redes, entorno gráfico e impresión.</p>
@@ -212,6 +213,11 @@
           </div>
         </div>
         <p class="text-xs text-slate-500">La selección de preguntas se mantiene separada del banco ordinario y de las preguntas clave/chungas; tus resultados seguirán guardándose en el historial habitual.</p>
+      </section>
+
+      <section id="special-relational-panel" class="hidden bg-white rounded-2xl shadow-sm border border-violet-200 p-5 sm:p-6 space-y-3">
+        <div><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-100 text-xs font-bold">Herramientas de estudio · Bloque III</span><h2 class="text-lg font-extrabold text-slate-900 mt-2">Modelo relacional · Álgebra y cálculo</h2><p class="text-sm text-slate-600 mt-1">Accede a las fichas de operaciones, símbolos y expresiones, y al entrenamiento de definiciones, correspondencias y notaciones.</p></div>
+        <button type="button" onclick="openRelationalStudyView()" class="px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold">Abrir álgebra y cálculo relacional</button>
       </section>
 
       <!-- Configuration Grid -->
@@ -425,10 +431,6 @@
             <div class="text-xs font-medium text-indigo-700">en el catálogo</div>
           </div>
         </div>
-        <div class="mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50/60 p-4">
-          <div><h2 class="font-bold text-slate-900">Test de definiciones y correspondencias</h2><p class="text-xs text-slate-600 mt-1">Memoriza normalización, cardinalidades y notaciones de los apuntes mediante preguntas directas.</p></div>
-          <button type="button" onclick="openRelationalDefinitionsTest()" class="shrink-0 rounded-xl bg-violet-700 hover:bg-violet-800 px-4 py-2.5 text-sm font-bold text-white">Practicar definiciones</button>
-        </div>
         <div class="mt-6 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
           <label class="relative">
             <span class="sr-only">Buscar comandos</span>
@@ -472,6 +474,10 @@
             <div id="relational-study-total-count" class="text-2xl font-extrabold text-indigo-700">Cargando...</div>
             <div class="text-xs font-medium text-indigo-700">en el catálogo</div>
           </div>
+        </div>
+        <div class="mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50/60 p-4">
+          <div><h2 class="font-bold text-slate-900">Test de definiciones y correspondencias</h2><p class="text-xs text-slate-600 mt-1">Normalización, cardinalidades y notaciones según tus apuntes.</p></div>
+          <button type="button" onclick="openRelationalDefinitionsTest()" class="shrink-0 rounded-xl bg-violet-700 hover:bg-violet-800 px-4 py-2.5 text-sm font-bold text-white">Practicar definiciones</button>
         </div>
         <div class="mt-6 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
           <label class="relative">
@@ -960,6 +966,11 @@
         <div id="errors-subtopic-breakdown" class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <!-- Populated by JS -->
         </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"><div><h2 class="text-lg font-bold text-slate-900">Errores archivados · Ya acertadas</h2><p class="text-xs text-slate-500 mt-1">Se archivan cuando aciertas una pregunta en un repaso de errores. No se eliminan y puedes volver a practicarlas.</p></div><div class="flex flex-wrap gap-2"><button type="button" onclick="repeatArchivedErrors('study')" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-bold">Volver a practicar (Estudio)</button><button type="button" onclick="repeatArchivedErrors('exam')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold">Volver a practicar (Examen)</button></div></div>
+        <div id="errors-archived-container" class="space-y-3"><p class="text-sm text-slate-500">Todavía no hay preguntas archivadas.</p></div>
       </div>
 
       <!-- Detailed list -->
