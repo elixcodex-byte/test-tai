@@ -248,14 +248,12 @@
                 <h2 class="text-lg font-bold text-slate-900">2. Selecciona los apartados</h2>
                 <p class="text-xs text-slate-500 mt-0.5">Puedes hacer el tema completo o elegir apartados concretos</p>
               </div>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="selectAllTopics(true)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
-                  Seleccionar todos
-                </button>
-                <button type="button" onclick="selectAllTopics(false)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
-                  Limpiar
-                </button>
-              </div>
+              <label class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition cursor-pointer select-none">
+                <input type="checkbox" id="select-all-topics" onchange="selectAllTopics(this.checked)"
+                  class="w-4 h-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500">
+                <span class="text-xs font-semibold">Seleccionar todos</span>
+                <span id="selected-topics-count" class="text-[11px] font-medium text-indigo-500"></span>
+              </label>
             </div>
 
             <!-- Subtopics List -->
@@ -2433,11 +2431,24 @@
       return '04. Normalización';
     }
 
+    function updateSelectAllTopicsControl() {
+      const selector = document.getElementById('select-all-topics');
+      const count = document.getElementById('selected-topics-count');
+      if (!selector) return;
+      const total = SUBTOPICS.length;
+      const selected = SUBTOPICS.filter(topic => state.selectedTopics.has(topic.id)).length;
+      selector.checked = total > 0 && selected === total;
+      selector.indeterminate = selected > 0 && selected < total;
+      selector.disabled = total === 0;
+      if (count) count.textContent = total ? `(${selected}/${total})` : '';
+    }
+
     function renderSubtopicCheckboxes() {
       const container = document.getElementById('subtopics-container');
       container.innerHTML = '';
       if (SUBTOPICS.length === 0) {
         container.innerHTML = '<div class="p-5 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm">Todavía no hemos incorporado los apartados de este tema. Los añadiremos cuando revisemos el PDF original.</div>';
+        updateSelectAllTopicsControl();
         return;
       }
 
@@ -2467,6 +2478,7 @@
       const groups = getTheme16SubtopicGroups();
       if (!groups) {
         SUBTOPICS.forEach(topic => container.appendChild(renderTopic(topic)));
+        updateSelectAllTopicsControl();
         return;
       }
 
@@ -2511,6 +2523,7 @@
         }
         container.appendChild(groupBox);
       });
+      updateSelectAllTopicsControl();
     }
 
     function setSelectionMode(mode) {
