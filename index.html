@@ -1329,13 +1329,28 @@
       }
     }
 
+    function setSpecialTrainingMode(mode) {
+      if (!['study','exam'].includes(mode)) return;
+      state.mode = mode;
+      const study = document.getElementById('special-mode-study');
+      const exam = document.getElementById('special-mode-exam');
+      if (study) study.className = mode === 'study' ? 'px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white' : 'px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700';
+      if (exam) exam.className = mode === 'exam' ? 'px-4 py-2 rounded-lg text-xs font-bold bg-indigo-700 text-white' : 'px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700';
+      document.querySelectorAll('input[name="testMode"]').forEach(radio => { radio.checked = radio.value === mode; });
+      if (typeof updateModeCards === 'function') updateModeCards();
+    }
+
     function updateSpecialLinuxPanel() {
       const panel = document.getElementById('special-linux-panel');
       const relationalPanel = document.getElementById('special-relational-panel');
+      const protocolsPanel = document.getElementById('special-protocols-panel');
       const isLinuxTopic = Number(TEMA_ID) === 14;
       const isRelationalTopic = Number(TEMA_ID) === 16;
+      const isProtocolsTopic = Number(TEMA_ID) === 1;
       if (panel) panel.classList.toggle('hidden', !isLinuxTopic);
       if (relationalPanel) relationalPanel.classList.toggle('hidden', !isRelationalTopic);
+      if (protocolsPanel) protocolsPanel.classList.toggle('hidden', !isProtocolsTopic);
+      setSpecialTrainingMode(state.mode || 'exam');
       if (!isLinuxTopic || !panel) return;
       const keyCount = QUESTION_BANK.filter(q => q.category === 'clave').length;
       const hardCount = QUESTION_BANK.filter(q => q.category === 'chunga').length;
@@ -2233,6 +2248,14 @@
     }
 
 
+    let ERROR_QUESTIONS_PAGE = 1;
+    function changeErrorsQuestionsPage(delta) {
+      ERROR_QUESTIONS_PAGE = Math.max(1, ERROR_QUESTIONS_PAGE + delta);
+      if (CURRENT_ERROR_STATS) renderErrorsView(CURRENT_ERROR_STATS, CURRENT_ERROR_ROWS);
+      const target = document.getElementById('errors-questions-container');
+      if (target) window.scrollTo({top:target.getBoundingClientRect().top + window.scrollY - 100,behavior:'smooth'});
+    }
+
     let CURRENT_ERROR_STATS = null;
     let CURRENT_ERROR_ROWS = [];
     let CURRENT_ARCHIVED_ERROR_ROWS = [];
@@ -2283,6 +2306,7 @@
       } else {
         ERROR_THEME_FILTER = themeSelect ? themeSelect.value : 'all';
       }
+      ERROR_QUESTIONS_PAGE = 1;
       if (CURRENT_ERROR_STATS) renderErrorsView(CURRENT_ERROR_STATS, CURRENT_ERROR_ROWS);
     }
 
@@ -2306,6 +2330,7 @@
       document.getElementById('errors-theme-name').textContent = 'Todos los temas';
       ERROR_BLOCK_FILTER = 'all';
       ERROR_THEME_FILTER = 'all';
+      ERROR_QUESTIONS_PAGE = 1;
       populateErrorsFilters();
       document.getElementById('btn-home-nav').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2409,22 +2434,43 @@
 
       const subContainer = document.getElementById('errors-subtopic-breakdown');
       subContainer.innerHTML = '';
-      Object.values(bySubtopicErr).forEach(item => {
-        if (item.seen === 0) return;
-        const pctFail = Math.round((item.wrong / item.seen) * 100);
-        const barColor = pctFail >= 40 ? 'bg-rose-500' : pctFail >= 20 ? 'bg-amber-500' : 'bg-emerald-500';
-        const card = document.createElement('div');
-        card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2';
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-sm text-slate-900">${item.info.title}</span>
-            <span class="text-xs font-extrabold text-slate-700">${item.wrong} fallos de ${item.seen} (${pctFail}%)</span>
-          </div>
-          <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-            <div class="${barColor} h-2 rounded-full" style="width: ${pctFail}%"></div>
-          </div>
-        `;
-        subContainer.appendChild(card);
+      const hierarchy = new Map();
+      (ALL_QUESTIONS_FOR_ERRORS || QUESTION_BANK).forEach(q => {
+        const entry = stats.byQuestion[q._dbId];
+        if (!entry || !entry.seen) return;
+        const block = BLOCKS.find(b => b.id === q.blockId);
+        const theme = THEMES.find(t => t.id === q.themeId);
+        const blockKey = String(q.blockId || 'unknown');
+        const themeKey = String(q.themeId || 'unknown');
+        if (!hierarchy.has(blockKey)) hierarchy.set(blockKey, {name:block?.nombre || 'Bloque sin identificar',seen:0,wrong:0,themes:new Map()});
+        const b = hierarchy.get(blockKey); b.seen += entry.seen; b.wrong += entry.wrong;
+        if (!b.themes.has(themeKey)) b.themes.set(themeKey,{name:'Tema '+(theme?.numero || '?')+' · '+(theme?.nombre || 'Sin nombre'),seen:0,wrong:0,sections:new Map()});
+        const t = b.themes.get(themeKey); t.seen += entry.seen; t.wrong += entry.wrong;
+        const sectionKey = q.subtopic || 'sin-apartado';
+        if (!t.sections.has(sectionKey)) t.sections.set(sectionKey,{name:q.subtopicName || 'Apartado sin nombre',seen:0,wrong:0});
+        const a = t.sections.get(sectionKey); a.seen += entry.seen; a.wrong += entry.wrong;
+      });
+      const makeBreakdownRow = (name, data, level) => {
+        const pct = Math.round(data.wrong / data.seen * 100);
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center justify-between gap-2 py-2 '+(level==='section'?'pl-4':'');
+        const label = document.createElement('span'); label.className = level==='block'?'font-extrabold text-sm text-slate-900':level==='theme'?'font-bold text-sm text-slate-800':'text-xs text-slate-600'; label.textContent=name;
+        const value = document.createElement('span'); value.className='text-xs font-bold text-slate-700'; value.textContent=data.wrong+' fallos / '+data.seen+' respuestas ('+pct+'%)';
+        row.append(label,value);
+        const bar=document.createElement('div');bar.className='w-full h-2 rounded-full bg-slate-100 overflow-hidden';
+        const fill=document.createElement('div');fill.className='h-full '+(pct>=40?'bg-rose-500':pct>=20?'bg-amber-500':'bg-emerald-500');fill.style.width=pct+'%';bar.appendChild(fill);
+        const wrap=document.createElement('div');wrap.className='space-y-1';wrap.append(row,bar);return wrap;
+      };
+      hierarchy.forEach(block => {
+        const blockDetails=document.createElement('details');blockDetails.className='rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3';
+        const blockSummary=document.createElement('summary');blockSummary.className='cursor-pointer list-none';blockSummary.appendChild(makeBreakdownRow(block.name,block,'block'));blockDetails.appendChild(blockSummary);
+        block.themes.forEach(theme => {
+          const themeDetails=document.createElement('details');themeDetails.className='ml-2 sm:ml-4 border-l-2 border-indigo-100 pl-3 py-2 space-y-2';
+          const themeSummary=document.createElement('summary');themeSummary.className='cursor-pointer list-none';themeSummary.appendChild(makeBreakdownRow(theme.name,theme,'theme'));themeDetails.appendChild(themeSummary);
+          theme.sections.forEach(section=>themeDetails.appendChild(makeBreakdownRow(section.name,section,'section')));
+          blockDetails.appendChild(themeDetails);
+        });
+        subContainer.appendChild(blockDetails);
       });
       if (subContainer.innerHTML === '') {
         subContainer.innerHTML = '<div class="p-6 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm md:col-span-2">Todavía no hay intentos registrados.</div>';
@@ -2434,7 +2480,19 @@
       const container = document.getElementById('errors-questions-container');
       container.innerHTML = '';
 
-      const filteredRows = getFilteredErrorRows(rows);
+      const filteredRows = getFilteredErrorRows(rows).sort((a,b) => b.wrong-a.wrong || b.failRate-a.failRate || a.question.question.localeCompare(b.question.question));
+      const pageSize = 10;
+      const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+      ERROR_QUESTIONS_PAGE = Math.min(Math.max(1, ERROR_QUESTIONS_PAGE), pageCount);
+      const pageStart = (ERROR_QUESTIONS_PAGE - 1) * pageSize;
+      const pageRows = filteredRows.slice(pageStart, pageStart + pageSize);
+      const pagination = document.getElementById('errors-questions-pagination');
+      if (pagination) {
+        pagination.classList.toggle('hidden', filteredRows.length <= pageSize);
+        document.getElementById('errors-page-summary').textContent = 'Mostrando '+(pageStart+1)+'–'+Math.min(pageStart+pageSize,filteredRows.length)+' de '+filteredRows.length+' preguntas';
+        document.getElementById('errors-page-prev').disabled = ERROR_QUESTIONS_PAGE <= 1;
+        document.getElementById('errors-page-next').disabled = ERROR_QUESTIONS_PAGE >= pageCount;
+      }
       if (filteredRows.length === 0) {
         container.innerHTML = `<div class="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm">No hay preguntas pendientes para este filtro. Las que aciertes en un repaso aparecerán en Errores archivados.</div>`;
         document.getElementById('errors-action-controls').classList.add('hidden');
@@ -2443,7 +2501,7 @@
       }
 
       let previousGroup = '';
-      filteredRows.forEach(({ question: q, seen, wrong, failRate }) => {
+      pageRows.forEach(({ question: q, seen, wrong, failRate }) => {
         const block = BLOCKS.find(b => b.id === q.blockId);
         const theme = THEMES.find(t => t.id === q.themeId);
         const groupTitle = (block ? block.nombre : 'Bloque') + ' · Tema ' + (theme ? theme.numero : '?');
@@ -2868,6 +2926,7 @@
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
+      document.getElementById('view-protocols').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       document.getElementById('btn-documents-nav').classList.add('hidden');
@@ -3281,6 +3340,7 @@
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
+      document.getElementById('view-protocols').classList.add('hidden');
       document.getElementById('view-agenda').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
       document.getElementById('selected-theme-title').textContent = '¡Bienvenida a tu espacio de estudio!';
