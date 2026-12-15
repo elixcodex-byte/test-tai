@@ -186,6 +186,14 @@
             <p class="text-sm text-slate-600 mt-1">Dos bloques independientes para el Bloque II · Tema 4. Puedes hacerlos en modo estudio o simulacro y utilizar el número de preguntas seleccionado abajo.</p>
           </div>
         </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+          <div class="text-sm font-bold text-slate-900">Modo de práctica</div>
+          <p class="text-xs text-slate-600">Elige cómo quieres entrenar las preguntas clave, chungas y las familias de Linux.</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="special-mode-study" onclick="setSpecialTrainingMode('study')" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">Modo estudio</button>
+            <button type="button" id="special-mode-exam" onclick="setSpecialTrainingMode('exam')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700">Modo examen</button>
+          </div>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-2">
             <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-900">Preguntas clave</h3><span id="special-key-count" class="text-xs font-bold text-sky-800 bg-sky-100 px-2 py-1 rounded-lg">0</span></div>
@@ -216,8 +224,12 @@
       </section>
 
       <section id="special-relational-panel" class="hidden bg-white rounded-2xl shadow-sm border border-violet-200 p-5 sm:p-6 space-y-3">
-        <div><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-100 text-xs font-bold">Herramientas de estudio · Bloque III</span><h2 class="text-lg font-extrabold text-slate-900 mt-2">Modelo relacional · Álgebra y cálculo</h2><p class="text-sm text-slate-600 mt-1">Accede a las fichas de operaciones, símbolos y expresiones, y al entrenamiento de definiciones, correspondencias y notaciones.</p></div>
-        <button type="button" onclick="openRelationalStudyView()" class="px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold">Abrir álgebra y cálculo relacional</button>
+        <div><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-100 text-xs font-bold">Herramientas de estudio · Bloque III</span><h2 class="text-lg font-extrabold text-slate-900 mt-2">Modelo relacional · Entrenamiento especial</h2><p class="text-sm text-slate-600 mt-1">Practica por separado Álgebra relacional, Cálculo relacional, Normalización, Correspondencias y Notaciones. Cada categoría tendrá modo estudio y modo examen.</p></div>
+        <button type="button" onclick="openRelationalStudyView()" class="px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold">Abrir espacio de álgebra y cálculo</button>
+      </section>
+      <section id="special-protocols-panel" class="hidden bg-white rounded-2xl shadow-sm border border-cyan-200 p-5 sm:p-6 space-y-3">
+        <div><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-100 text-xs font-bold">Herramienta de estudio · Bloque IV</span><h2 class="text-lg font-extrabold text-slate-900 mt-2">Protocolos de red</h2><p class="text-sm text-slate-600 mt-1">Entrena los 26 protocolos de las ocho familias: nombre, función, clasificación y diferencias importantes.</p></div>
+        <button type="button" onclick="openProtocolsView()" class="px-4 py-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-sm font-bold">Abrir entrenamiento de protocolos</button>
       </section>
 
       <!-- Configuration Grid -->
@@ -503,6 +515,30 @@
         <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Cargando fichas...</div>
       </div>
       <p class="text-xs text-slate-400 leading-relaxed">Material de estudio complementario a los apartados 12. Álgebra relacional y 13. Cálculo relacional. Las fichas explican la notación y los ejemplos; no modifican el banco de preguntas ni el historial de tests.</p>
+    </section>
+
+    <!-- ==================== VIEW PROTOCOLS: NETWORK PROTOCOL TRAINING ==================== -->
+    <section id="view-protocols" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div><span class="inline-flex items-center px-3 py-1 rounded-full bg-cyan-50 text-cyan-800 text-xs font-bold border border-cyan-100">Bloque IV · Tema 7 · TCP/IP y OSI</span><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">Protocolos</h1><p class="text-sm text-slate-600 mt-2">Los 26 protocolos del listado están incluidos en el entrenamiento. Practica por familia o todos juntos.</p></div>
+          <button type="button" onclick="resetToSetup()" class="shrink-0 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">← Volver al tema</button>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+          <div class="text-sm font-bold text-slate-900">Modalidad</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="protocol-mode-study" onclick="setProtocolMode('study')" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">Modo estudio</button>
+            <button type="button" id="protocol-mode-exam" onclick="setProtocolMode('exam')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700">Modo examen</button>
+          </div>
+          <p class="text-xs text-slate-500">Estudio: corrección y explicación inmediata. Examen: corrección al finalizar.</p>
+        </div>
+        <div><h2 class="text-sm font-bold text-slate-900 mb-2">Familias de protocolos</h2><div id="protocols-category-list" class="flex flex-wrap gap-2"></div></div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <p id="protocols-count" class="text-xs text-slate-500">26 protocolos · 8 familias</p>
+          <button type="button" onclick="startProtocolsQuiz()" class="px-5 py-3 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-sm font-bold">Comenzar entrenamiento</button>
+        </div>
+      </div>
+      <div id="protocols-quiz" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4"></div>
     </section>
 
 <!-- ==================== VIEW AGENDA: STUDY PLANNER ==================== -->
@@ -981,6 +1017,13 @@
         </div>
         <div id="errors-questions-container" class="space-y-4">
           <!-- Populated by JS -->
+        </div>
+        <div id="errors-questions-pagination" class="hidden flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <span id="errors-page-summary" class="text-xs text-slate-500"></span>
+          <div class="flex gap-2">
+            <button type="button" onclick="changeErrorsQuestionsPage(-1)" id="errors-page-prev" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold disabled:opacity-40">Anterior</button>
+            <button type="button" onclick="changeErrorsQuestionsPage(1)" id="errors-page-next" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold disabled:opacity-40">Siguiente</button>
+          </div>
         </div>
       </div>
     </section>
@@ -3581,6 +3624,7 @@
 <script src="./agenda.js?v=1"></script>
 <script src="./commands.js?v=1"></script>
 <script src="./relational-study.js?v=1"></script>
-<script src="./relational-definitions.js?v=1"></script>
+<script src="./relational-definitions.js?v=2"></script>
+<script src="./protocols.js?v=1"></script>
 </body>
 </html>
