@@ -1966,7 +1966,7 @@
       const { data: intento, error: intentoErr } = await sb
         .from('intentos')
         .insert({
-          modo: errorReviewMode ? 'errores_' + errorReviewMode : modo,
+          modo: errorReviewMode ? (errorReviewMode === 'study' ? 'errores_estudio' : 'errores_examen') : modo,
           tema_id: themeIds.length === 1 ? themeIds[0] : null,
           bloque_id: blockIds.length === 1 ? blockIds[0] : null,
           nota_sobre_10: notaSobre10,
