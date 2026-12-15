@@ -50,15 +50,15 @@ function renderGroups(){
 }
 function updateCount(){const n=selectedGroup==='Todas'?BANK.length:BANK.filter(x=>x.g===selectedGroup).length;if($('rel-def-count'))$('rel-def-count').textContent=n+' preguntas disponibles · '+(selectedGroup==='Todas'?'todas las familias':selectedGroup)}
 function openRelationalDefinitionsTest(){
- const catalog=$('relational-study-list'),search=$('relational-study-search'),cats=$('relational-study-categories'),clear=$('relational-study-clear'),count=$('relational-study-count'),panel=$('relational-definitions-panel');
- [catalog,search?.parentElement,cats,count,clear].forEach(n=>{if(n)n.classList.add('hidden')});
+ const catalog=$('relational-study-list'),search=$('relational-study-search'),cats=$('relational-study-categories'),clear=$('relational-study-clear'),count=$('relational-study-count'),entry=$('relational-definitions-entry'),panel=$('relational-definitions-panel');
+ [catalog,search?.parentElement,cats,count,clear,entry].forEach(n=>{if(n)n.classList.add('hidden')});
  if(panel)panel.classList.remove('hidden');
  renderGroups();$('rel-def-quiz').classList.add('hidden');$('rel-def-start').classList.remove('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function closeRelationalDefinitionsTest(){
  $('relational-definitions-panel').classList.add('hidden');
- ['relational-study-list','relational-study-search','relational-study-categories','relational-study-count','relational-study-clear'].forEach(id=>{const n=$(id);if(n)n.classList.remove('hidden')});
+ ['relational-study-list','relational-study-search','relational-study-categories','relational-study-count','relational-study-clear','relational-definitions-entry'].forEach(id=>{const n=$(id);if(n)n.classList.remove('hidden')});
 }
 function startRelationalDefinitionsQuiz(){
  const pool=selectedGroup==='Todas'?BANK:BANK.filter(x=>x.g===selectedGroup);
