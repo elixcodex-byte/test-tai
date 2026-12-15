@@ -935,7 +935,7 @@
             <div class="text-2xl font-extrabold text-slate-900 mt-1" id="err-total-seen">0</div>
           </div>
           <div class="rounded-xl bg-rose-50 border border-rose-200 p-4">
-            <div class="text-xs font-bold uppercase text-rose-700">Preguntas con algún fallo</div>
+            <div class="text-xs font-bold uppercase text-rose-700">Errores pendientes</div>
             <div class="text-2xl font-extrabold text-rose-900 mt-1" id="err-total-wrong-questions">0</div>
           </div>
           <div class="rounded-xl bg-amber-50 border border-amber-200 p-4">
@@ -2303,6 +2303,9 @@
       ACTIVE_THEME_IDS = [...new Set(pool.map(q => q.themeId).filter(Boolean))];
       TEMA_ID = ACTIVE_THEME_IDS.length === 1 ? ACTIVE_THEME_IDS[0] : null;
       SUBTOPICS = ERROR_SUBTOPICS;
+      const selectedThemes = THEMES.filter(t => ACTIVE_THEME_IDS.includes(t.id));
+      document.getElementById('header-theme-name').textContent = selectedThemes.length === 1 ? 'Tema ' + selectedThemes[0].numero : selectedThemes.length + ' temas';
+      document.getElementById('results-theme-name').textContent = selectedThemes.length === 1 ? 'Tema ' + selectedThemes[0].numero : selectedThemes.length + ' temas';
       if (document.getElementById('opt-shuffle-q')?.checked !== false) pool = shuffleArray(pool);
       launchQuizSession(pool, targetMode, targetMode);
     }
