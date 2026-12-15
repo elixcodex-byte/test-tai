@@ -1173,12 +1173,12 @@
       practiceBtn.disabled = true; latestQuestionsPool = [];
       try {
         const results = await Promise.all([
-          sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,creada_en').eq('activa', true).order('creada_en', { ascending: false }).order('id', { ascending: false }).limit(1000),
+          sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,creada_en,categoria_test').eq('activa', true).order('creada_en', { ascending: false }).order('id', { ascending: false }).limit(1000),
           sb.from('apartados').select('id,codigo,nombre,tema_id')
         ]);
         if (results[0].error) throw results[0].error;
         if (results[1].error) throw results[1].error;
-        const qRows = results[0].data || [], apRows = results[1].data || [];
+        const qRows = (results[0].data || []).filter(q => q.categoria_test !== 'especial_protocolos'), apRows = results[1].data || [];
         const apById = Object.fromEntries(apRows.map(a => [a.id, a]));
         const themeById = Object.fromEntries(THEMES.map(t => [t.id, t]));
         const blockById = Object.fromEntries(BLOCKS.map(b => [b.id, b]));
