@@ -865,12 +865,12 @@
 
         <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label class="block text-xs font-semibold text-slate-600">Filtrar por bloque
-            <select id="errors-block-filter" onchange="applyErrorsFilters()" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+            <select id="errors-block-filter" onchange="applyErrorsFilters('block')" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
               <option value="all">Todos los bloques</option>
             </select>
           </label>
           <label class="block text-xs font-semibold text-slate-600">Filtrar por tema
-            <select id="errors-theme-filter" onchange="applyErrorsFilters()" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
+            <select id="errors-theme-filter" onchange="applyErrorsFilters('theme')" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
               <option value="all">Todos los temas</option>
             </select>
           </label>
@@ -2064,7 +2064,15 @@
           };
         })
         .filter(Boolean)
-        .sort((a, b) => b.wrong - a.wrong || b.failRate - a.failRate);
+        .sort((a, b) => {
+          const blockA = BLOCKS.findIndex(x => x.id === a.question.blockId);
+          const blockB = BLOCKS.findIndex(x => x.id === b.question.blockId);
+          if (blockA !== blockB) return blockA - blockB;
+          const themeA = THEMES.find(x => x.id === a.question.themeId);
+          const themeB = THEMES.find(x => x.id === b.question.themeId);
+          if ((themeA?.numero || 0) !== (themeB?.numero || 0)) return (themeA?.numero || 0) - (themeB?.numero || 0);
+          return b.wrong - a.wrong || b.failRate - a.failRate;
+        });
       return rows;
     }
 
@@ -2124,13 +2132,16 @@
       ERROR_THEME_FILTER = themeSelect.value;
     }
 
-    function applyErrorsFilters() {
+    function applyErrorsFilters(changed = 'theme') {
       const blockSelect = document.getElementById('errors-block-filter');
       const themeSelect = document.getElementById('errors-theme-filter');
-      ERROR_BLOCK_FILTER = blockSelect ? blockSelect.value : 'all';
-      updateErrorsThemeOptions();
-      ERROR_THEME_FILTER = themeSelect ? themeSelect.value : ERROR_THEME_FILTER;
-      if (themeSelect) themeSelect.value = ERROR_THEME_FILTER;
+      if (changed === 'block') {
+        ERROR_BLOCK_FILTER = blockSelect ? blockSelect.value : 'all';
+        ERROR_THEME_FILTER = 'all';
+        updateErrorsThemeOptions();
+      } else {
+        ERROR_THEME_FILTER = themeSelect ? themeSelect.value : 'all';
+      }
       if (CURRENT_ERROR_STATS) renderErrorsView(CURRENT_ERROR_STATS, CURRENT_ERROR_ROWS);
     }
 
