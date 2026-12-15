@@ -425,6 +425,10 @@
             <div class="text-xs font-medium text-indigo-700">en el catálogo</div>
           </div>
         </div>
+        <div class="mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50/60 p-4">
+          <div><h2 class="font-bold text-slate-900">Test de definiciones y correspondencias</h2><p class="text-xs text-slate-600 mt-1">Memoriza normalización, cardinalidades y notaciones de los apuntes mediante preguntas directas.</p></div>
+          <button type="button" onclick="openRelationalDefinitionsTest()" class="shrink-0 rounded-xl bg-violet-700 hover:bg-violet-800 px-4 py-2.5 text-sm font-bold text-white">Practicar definiciones</button>
+        </div>
         <div class="mt-6 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
           <label class="relative">
             <span class="sr-only">Buscar comandos</span>
@@ -481,6 +485,14 @@
           <span id="relational-study-count" class="text-xs text-slate-500">Mostrando fichas</span>
         </div>
       </div>
+      <section id="relational-definitions-panel" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3"><div><span class="text-xs font-bold uppercase tracking-wider text-violet-700">Entrenamiento de memoria</span><h2 class="text-xl font-extrabold text-slate-900 mt-1">Definiciones, correspondencias y notaciones</h2><p class="text-sm text-slate-600 mt-1">Preguntas directas, con cuatro opciones. Las explicaciones mantienen las distinciones y cautelas de tus apuntes.</p></div><button type="button" onclick="closeRelationalDefinitionsTest()" class="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold hover:bg-slate-50">← Volver a las fichas</button></div>
+          <div id="rel-def-category-list" class="flex flex-wrap gap-2"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4"><span id="rel-def-count" class="text-xs text-slate-500">Selecciona una familia para practicar.</span><button id="rel-def-start" type="button" onclick="startRelationalDefinitionsQuiz()" class="px-5 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold">Comenzar test</button></div>
+        </div>
+        <div id="rel-def-quiz" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4"></div>
+      </section>
       <div id="relational-study-list" class="space-y-3">
         <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Cargando fichas...</div>
       </div>
@@ -3481,5 +3493,6 @@
 <script src="./agenda.js?v=1"></script>
 <script src="./commands.js?v=1"></script>
 <script src="./relational-study.js?v=1"></script>
+<script src="./relational-definitions.js?v=1"></script>
 </body>
 </html>
