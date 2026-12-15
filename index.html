@@ -541,12 +541,15 @@
           <p class="text-xs text-slate-500">Estudio: corrección y explicación inmediata. Examen: corrección al finalizar.</p>
         </div>
         <div><h2 class="text-sm font-bold text-slate-900 mb-2">Familias de protocolos</h2><div id="protocols-category-list" class="flex flex-wrap gap-2"></div></div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+          <h2 class="text-sm font-bold text-slate-900">Número de preguntas</h2>
+          <div id="protocols-count-options" class="grid grid-cols-4 gap-2"></div>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-          <p id="protocols-count" class="text-xs text-slate-500">26 protocolos · 8 familias</p>
-          <button type="button" onclick="startProtocolsQuiz()" class="px-5 py-3 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-sm font-bold">Comenzar entrenamiento</button>
+          <div><p id="protocols-count" class="text-xs text-slate-500">26 elementos · 52 preguntas</p><p id="protocols-start-status" class="text-xs text-rose-600 mt-1 hidden"></p></div>
+          <button type="button" onclick="startProtocolsQuiz()" id="protocols-start-button" class="px-5 py-3 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-sm font-bold">Comenzar entrenamiento</button>
         </div>
       </div>
-      <div id="protocols-quiz" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4"></div>
     </section>
 
 <!-- ==================== VIEW AGENDA: STUDY PLANNER ==================== -->
@@ -1451,7 +1454,7 @@
         const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test')
           .in('apartado_id', apIds).eq('activa', true);
         if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
-        qRows = data || [];
+        qRows = (data || []).filter(q => q.categoria_test !== 'especial_protocolos');
       }
 
       const qIds = qRows.map(q => q.id);
@@ -2964,6 +2967,50 @@
     /**
      * TIMER MANAGEMENT
      */
+    async function launchSpecialQuestionSet(category, family, count, mode) {
+      if (!TEMA_ID) throw new Error('Primero selecciona el tema correspondiente.');
+      const apartadoIds = SUBTOPICS.map(s => s._dbId).filter(Boolean);
+      const { data: qRows, error: qErr } = await sb.from('preguntas')
+        .select('id,apartado_id,enunciado,explicacion,categoria_test,familia_especial')
+        .in('apartado_id', apartadoIds).eq('activa', true).eq('categoria_test', category);
+      if (qErr) throw qErr;
+      let selected = qRows || [];
+      if (family && family !== 'Todas') selected = selected.filter(q => q.familia_especial === family);
+      if (!selected.length) throw new Error('No hay preguntas disponibles para esta selección.');
+      const optionRows = [];
+      const ids = selected.map(q => q.id);
+      for (let i = 0; i < ids.length; i += 400) {
+        const batch = ids.slice(i, i + 400);
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await sb.from('opciones')
+            .select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id', batch)
+            .order('orden').range(from, from + 999);
+          if (error) throw error;
+          optionRows.push(...(data || []));
+          if (!data || data.length < 1000) break;
+        }
+      }
+      const byQuestion = {};
+      optionRows.forEach(o => (byQuestion[o.pregunta_id] ||= []).push(o));
+      const raw = selected.map(q => {
+        const opts = (byQuestion[q.id] || []).slice().sort((a,b) => a.orden - b.orden);
+        const section = SUBTOPICS.find(s => s._dbId === q.apartado_id);
+        if (opts.length !== 4 || opts.filter(o => o.es_correcta).length !== 1 || !section) return null;
+        return {
+          id: 'special-' + q.id, _dbId: q.id, subtopic: section.id, apartadoDbId: q.apartado_id,
+          question: q.enunciado, options: opts.map(o => o.texto), optionIds: opts.map(o => o.id),
+          correctIndex: opts.findIndex(o => o.es_correcta), explanation: q.explicacion, category: q.categoria_test
+        };
+      }).filter(Boolean);
+      if (raw.length !== selected.length) throw new Error('Hay preguntas especiales con opciones incompletas o sin una única respuesta correcta. No se ha iniciado el test.');
+      const limit = count === 'all' ? raw.length : Math.max(1, Number(count) || raw.length);
+      const pool = shuffleArray(raw).slice(0, limit);
+      ACTIVE_THEME_IDS = [Number(TEMA_ID)];
+      state.shuffleQuestions = true; state.shuffleOptions = true; state.useTimer = false;
+      launchQuizSession(pool, mode === 'study' ? 'study' : 'exam');
+    }
+    window.launchSpecialQuestionSet = launchSpecialQuestionSet;
+
     function startTimer() {
       const badge = document.getElementById('timer-badge');
       const textEl = document.getElementById('timer-text');
