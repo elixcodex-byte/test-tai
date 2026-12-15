@@ -14,7 +14,8 @@ function buildQuestions(){
  const chosen=selectedProtocols(),allNames=PROTOCOLS.map(p=>p.name),questions=[];
  chosen.forEach(p=>{
   const distractors=shuffle(allNames.filter(n=>n!==p.name)).slice(0,3);
-  questions.push({family:p.family,protocol:p.name,q:'¿Qué protocolo corresponde a esta función? '+p.purpose,o:shuffle([p.name,...distractors]),a:null,explanation:p.name+': '+p.note,correct:p.name});
+  const functionOptions=shuffle([p.name,...distractors]);
+  questions.push({family:p.family,protocol:p.name,q:'¿Qué protocolo corresponde a esta función? '+p.purpose,o:functionOptions,a:functionOptions.indexOf(p.name),explanation:p.name+': '+p.note,correct:p.name});
   const peers=shuffle(PROTOCOLS.filter(x=>x.name!==p.name&&x.family===p.family));
   const alternatives=shuffle([p,...peers,...shuffle(PROTOCOLS.filter(x=>x.name!==p.name&&x.family!==p.family))]).slice(0,4);
   const options=alternatives.map(x=>x.full);
@@ -23,7 +24,7 @@ function buildQuestions(){
   if(p.name==='Ethernet'){q='¿Qué afirmación identifica correctamente Ethernet?';explanation='Ethernet no es un acrónimo: es la tecnología de red local cableada asociada a la familia IEEE 802.3.'}
   else if(p.name==='H.323'){q='¿Qué afirmación identifica correctamente H.323?';explanation='H.323 no es un acrónimo: es una recomendación de la ITU-T para comunicaciones multimedia.'}
   else {q='¿Cuál es el nombre completo o denominación de '+p.name+'?';explanation=p.name+' se denomina '+p.full+'.'}
-  questions.push({family:p.family,protocol:p.name,q,o:options,a:answer,explanation,correct:p.name});
+  questions.push({family:p.family,protocol:p.name,q,o:options,a:answer,explanation,correct:options[answer]});
  });
  return questions;
 }
