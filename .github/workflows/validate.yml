@@ -37,6 +37,8 @@ jobs:
           node --check /tmp/tai-inline.js
           node --check agenda.js
           node --check commands.js
+          node --check relational-study.js
+          node --check relational-definitions.js
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2
