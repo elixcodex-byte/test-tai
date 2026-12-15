@@ -2086,26 +2086,43 @@
       const stats = { attempts: 0, byQuestion: {} };
       if (!allIds.length) return stats;
       const attemptIds = new Set();
+      const responseRowsAll = [];
       for (let i = 0; i < allIds.length; i += 400) {
         const ids = allIds.slice(i, i + 400);
         let from = 0;
         while (true) {
           const { data: respRows, error } = await sb.from('respuestas')
-            .select('intento_id,pregunta_id,es_correcta').in('pregunta_id', ids)
+            .select('intento_id,pregunta_id,es_correcta,creada_en').in('pregunta_id', ids)
             .order('id').range(from, from + 999);
           if (error) throw error;
-          (respRows || []).forEach(r => {
-            attemptIds.add(r.intento_id);
-            if (r.es_correcta === null) return;
-            if (!stats.byQuestion[r.pregunta_id]) stats.byQuestion[r.pregunta_id] = {seen:0,wrong:0};
-            stats.byQuestion[r.pregunta_id].seen++;
-            if (r.es_correcta === false) stats.byQuestion[r.pregunta_id].wrong++;
-          });
+          (respRows || []).forEach(r => { attemptIds.add(r.intento_id); responseRowsAll.push(r); });
           if (!respRows || respRows.length < 1000) break;
           from += 1000;
         }
       }
       stats.attempts = attemptIds.size;
+      const attemptMeta = {};
+      const idsArray = [...attemptIds];
+      for (let i = 0; i < idsArray.length; i += 400) {
+        const { data, error } = await sb.from('intentos').select('id,modo,fecha').in('id', idsArray.slice(i, i + 400));
+        if (error) throw error;
+        (data || []).forEach(a => { attemptMeta[a.id] = a; });
+      }
+      responseRowsAll.forEach(r => {
+        if (r.es_correcta === null) return;
+        if (!stats.byQuestion[r.pregunta_id]) stats.byQuestion[r.pregunta_id] = {seen:0,wrong:0,archived:false,lastErrorReviewAt:null};
+        const entry = stats.byQuestion[r.pregunta_id];
+        entry.seen++;
+        if (r.es_correcta === false) entry.wrong++;
+        const attempt = attemptMeta[r.intento_id];
+        if (attempt && String(attempt.modo || '').startsWith('errores_')) {
+          const stamp = r.creada_en || attempt.fecha || '';
+          if (!entry.lastErrorReviewAt || stamp >= entry.lastErrorReviewAt) {
+            entry.lastErrorReviewAt = stamp;
+            entry.archived = r.es_correcta === true;
+          }
+        }
+      });
       return stats;
     }
 
@@ -2113,7 +2130,7 @@
       const rows = (ALL_QUESTIONS_FOR_ERRORS || QUESTION_BANK)
         .map(q => {
           const entry = stats.byQuestion[q._dbId];
-          if (!entry || entry.wrong === 0) return null;
+          if (!entry || entry.wrong === 0 || entry.archived) return null;
           return {
             question: q,
             seen: entry.seen,
@@ -2132,6 +2149,21 @@
           return b.wrong - a.wrong || b.failRate - a.failRate;
         });
       return rows;
+    }
+
+    function buildArchivedErrorsRows(stats) {
+      return (ALL_QUESTIONS_FOR_ERRORS || QUESTION_BANK).map(q => {
+        const entry = stats.byQuestion[q._dbId];
+        if (!entry || entry.wrong === 0 || !entry.archived) return null;
+        return {question:q,seen:entry.seen,wrong:entry.wrong,failRate:entry.seen ? entry.wrong/entry.seen : 0};
+      }).filter(Boolean).sort((a,b) => {
+        const blockA = BLOCKS.findIndex(x => x.id === a.question.blockId);
+        const blockB = BLOCKS.findIndex(x => x.id === b.question.blockId);
+        if (blockA !== blockB) return blockA-blockB;
+        const themeA = THEMES.find(x => x.id === a.question.themeId);
+        const themeB = THEMES.find(x => x.id === b.question.themeId);
+        return (themeA?.numero || 0)-(themeB?.numero || 0) || a.question.question.localeCompare(b.question.question);
+      });
     }
 
     async function refreshErrorsBadge() {
@@ -2154,6 +2186,7 @@
 
     let CURRENT_ERROR_STATS = null;
     let CURRENT_ERROR_ROWS = [];
+    let CURRENT_ARCHIVED_ERROR_ROWS = [];
     let ERROR_BLOCK_FILTER = 'all';
     let ERROR_THEME_FILTER = 'all';
 
