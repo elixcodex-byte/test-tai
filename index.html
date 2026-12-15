@@ -186,6 +186,14 @@
             <p class="text-sm text-slate-600 mt-1">Dos bloques independientes para el Bloque II · Tema 4. Puedes hacerlos en modo estudio o simulacro y utilizar el número de preguntas seleccionado abajo.</p>
           </div>
         </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+          <div class="text-sm font-bold text-slate-900">Modo de práctica</div>
+          <p class="text-xs text-slate-600">Elige cómo quieres entrenar las preguntas clave, chungas y las familias de Linux.</p>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="special-mode-study" onclick="setSpecialTrainingMode('study')" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">Modo estudio</button>
+            <button type="button" id="special-mode-exam" onclick="setSpecialTrainingMode('exam')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700">Modo examen</button>
+          </div>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-2">
             <div class="flex items-center justify-between gap-2"><h3 class="font-bold text-slate-900">Preguntas clave</h3><span id="special-key-count" class="text-xs font-bold text-sky-800 bg-sky-100 px-2 py-1 rounded-lg">0</span></div>
@@ -216,8 +224,12 @@
       </section>
 
       <section id="special-relational-panel" class="hidden bg-white rounded-2xl shadow-sm border border-violet-200 p-5 sm:p-6 space-y-3">
-        <div><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-100 text-xs font-bold">Herramientas de estudio · Bloque III</span><h2 class="text-lg font-extrabold text-slate-900 mt-2">Modelo relacional · Álgebra y cálculo</h2><p class="text-sm text-slate-600 mt-1">Accede a las fichas de operaciones, símbolos y expresiones, y al entrenamiento de definiciones, correspondencias y notaciones.</p></div>
-        <button type="button" onclick="openRelationalStudyView()" class="px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold">Abrir álgebra y cálculo relacional</button>
+        <div><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-100 text-xs font-bold">Herramientas de estudio · Bloque III</span><h2 class="text-lg font-extrabold text-slate-900 mt-2">Modelo relacional · Entrenamiento especial</h2><p class="text-sm text-slate-600 mt-1">Practica por separado Álgebra relacional, Cálculo relacional, Normalización, Correspondencias y Notaciones. Cada categoría tendrá modo estudio y modo examen.</p></div>
+        <button type="button" onclick="openRelationalStudyView()" class="px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold">Abrir espacio de álgebra y cálculo</button>
+      </section>
+      <section id="special-protocols-panel" class="hidden bg-white rounded-2xl shadow-sm border border-cyan-200 p-5 sm:p-6 space-y-3">
+        <div><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-800 border border-cyan-100 text-xs font-bold">Herramienta de estudio · Bloque IV</span><h2 class="text-lg font-extrabold text-slate-900 mt-2">Protocolos de red</h2><p class="text-sm text-slate-600 mt-1">Entrena los 26 protocolos de las ocho familias: nombre, función, clasificación y diferencias importantes.</p></div>
+        <button type="button" onclick="openProtocolsView()" class="px-4 py-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-sm font-bold">Abrir entrenamiento de protocolos</button>
       </section>
 
       <!-- Configuration Grid -->
@@ -476,7 +488,7 @@
           </div>
         </div>
         <div id="relational-definitions-entry" class="mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-violet-200 bg-violet-50/60 p-4">
-          <div><h2 class="font-bold text-slate-900">Test de definiciones y correspondencias</h2><p class="text-xs text-slate-600 mt-1">Normalización, cardinalidades y notaciones según tus apuntes.</p></div>
+          <div><h2 class="font-bold text-slate-900">Tests por categorías independientes</h2><p class="text-xs text-slate-600 mt-1">Álgebra relacional, cálculo relacional, normalización, correspondencias y notaciones, cada uno con su propio entrenamiento.</p></div>
           <button type="button" onclick="openRelationalDefinitionsTest()" class="shrink-0 rounded-xl bg-violet-700 hover:bg-violet-800 px-4 py-2.5 text-sm font-bold text-white">Practicar definiciones</button>
         </div>
         <div class="mt-6 grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2">
@@ -494,6 +506,14 @@
       <section id="relational-definitions-panel" class="hidden space-y-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3"><div><span class="text-xs font-bold uppercase tracking-wider text-violet-700">Entrenamiento de memoria</span><h2 class="text-xl font-extrabold text-slate-900 mt-1">Definiciones, correspondencias y notaciones</h2><p class="text-sm text-slate-600 mt-1">Preguntas directas, con cuatro opciones. Las explicaciones mantienen las distinciones y cautelas de tus apuntes.</p></div><button type="button" onclick="closeRelationalDefinitionsTest()" class="px-3 py-2 rounded-lg border border-slate-200 text-sm font-semibold hover:bg-slate-50">← Volver a las fichas</button></div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+            <div class="text-xs font-bold text-slate-800">Modalidad de práctica</div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="rel-def-mode-study" onclick="setRelationalDefinitionsMode('study')" class="px-3 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">Modo estudio</button>
+              <button type="button" id="rel-def-mode-exam" onclick="setRelationalDefinitionsMode('exam')" class="px-3 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700">Modo examen</button>
+            </div>
+            <p class="text-[11px] text-slate-500">Estudio: explicación al responder. Examen: corrección al finalizar.</p>
+          </div>
           <div id="rel-def-category-list" class="flex flex-wrap gap-2"></div>
           <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-4"><span id="rel-def-count" class="text-xs text-slate-500">Selecciona una familia para practicar.</span><button id="rel-def-start" type="button" onclick="startRelationalDefinitionsQuiz()" class="px-5 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold">Comenzar test</button></div>
         </div>
@@ -503,6 +523,30 @@
         <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Cargando fichas...</div>
       </div>
       <p class="text-xs text-slate-400 leading-relaxed">Material de estudio complementario a los apartados 12. Álgebra relacional y 13. Cálculo relacional. Las fichas explican la notación y los ejemplos; no modifican el banco de preguntas ni el historial de tests.</p>
+    </section>
+
+    <!-- ==================== VIEW PROTOCOLS: NETWORK PROTOCOL TRAINING ==================== -->
+    <section id="view-protocols" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div><span class="inline-flex items-center px-3 py-1 rounded-full bg-cyan-50 text-cyan-800 text-xs font-bold border border-cyan-100">Bloque IV · Tema 7 · TCP/IP y OSI</span><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">Protocolos</h1><p class="text-sm text-slate-600 mt-2">Los 26 protocolos del listado están incluidos en el entrenamiento. Practica por familia o todos juntos.</p></div>
+          <button type="button" onclick="resetToSetup()" class="shrink-0 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">← Volver al tema</button>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+          <div class="text-sm font-bold text-slate-900">Modalidad</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="protocol-mode-study" onclick="setProtocolMode('study')" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">Modo estudio</button>
+            <button type="button" id="protocol-mode-exam" onclick="setProtocolMode('exam')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700">Modo examen</button>
+          </div>
+          <p class="text-xs text-slate-500">Estudio: corrección y explicación inmediata. Examen: corrección al finalizar.</p>
+        </div>
+        <div><h2 class="text-sm font-bold text-slate-900 mb-2">Familias de protocolos</h2><div id="protocols-category-list" class="flex flex-wrap gap-2"></div></div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <p id="protocols-count" class="text-xs text-slate-500">26 protocolos · 8 familias</p>
+          <button type="button" onclick="startProtocolsQuiz()" class="px-5 py-3 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-sm font-bold">Comenzar entrenamiento</button>
+        </div>
+      </div>
+      <div id="protocols-quiz" class="hidden bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 space-y-4"></div>
     </section>
 
 <!-- ==================== VIEW AGENDA: STUDY PLANNER ==================== -->
@@ -982,6 +1026,13 @@
         <div id="errors-questions-container" class="space-y-4">
           <!-- Populated by JS -->
         </div>
+        <div id="errors-questions-pagination" class="hidden flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <span id="errors-page-summary" class="text-xs text-slate-500"></span>
+          <div class="flex gap-2">
+            <button type="button" onclick="changeErrorsQuestionsPage(-1)" id="errors-page-prev" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold disabled:opacity-40">Anterior</button>
+            <button type="button" onclick="changeErrorsQuestionsPage(1)" id="errors-page-next" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold disabled:opacity-40">Siguiente</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1286,13 +1337,28 @@
       }
     }
 
+    function setSpecialTrainingMode(mode) {
+      if (!['study','exam'].includes(mode)) return;
+      state.mode = mode;
+      const study = document.getElementById('special-mode-study');
+      const exam = document.getElementById('special-mode-exam');
+      if (study) study.className = mode === 'study' ? 'px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white' : 'px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700';
+      if (exam) exam.className = mode === 'exam' ? 'px-4 py-2 rounded-lg text-xs font-bold bg-indigo-700 text-white' : 'px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700';
+      document.querySelectorAll('input[name="testMode"]').forEach(radio => { radio.checked = radio.value === mode; });
+      if (typeof updateModeCards === 'function') updateModeCards();
+    }
+
     function updateSpecialLinuxPanel() {
       const panel = document.getElementById('special-linux-panel');
       const relationalPanel = document.getElementById('special-relational-panel');
+      const protocolsPanel = document.getElementById('special-protocols-panel');
       const isLinuxTopic = Number(TEMA_ID) === 14;
       const isRelationalTopic = Number(TEMA_ID) === 16;
+      const isProtocolsTopic = Number(TEMA_ID) === 1;
       if (panel) panel.classList.toggle('hidden', !isLinuxTopic);
       if (relationalPanel) relationalPanel.classList.toggle('hidden', !isRelationalTopic);
+      if (protocolsPanel) protocolsPanel.classList.toggle('hidden', !isProtocolsTopic);
+      setSpecialTrainingMode(state.mode || 'exam');
       if (!isLinuxTopic || !panel) return;
       const keyCount = QUESTION_BANK.filter(q => q.category === 'clave').length;
       const hardCount = QUESTION_BANK.filter(q => q.category === 'chunga').length;
@@ -1541,6 +1607,7 @@
         if (ids.length !== 1) {
           document.getElementById('special-linux-panel').classList.add('hidden');
           document.getElementById('special-relational-panel').classList.add('hidden');
+          document.getElementById('special-protocols-panel').classList.add('hidden');
         } else {
           updateSpecialLinuxPanel();
         }
@@ -2190,6 +2257,14 @@
     }
 
 
+    let ERROR_QUESTIONS_PAGE = 1;
+    function changeErrorsQuestionsPage(delta) {
+      ERROR_QUESTIONS_PAGE = Math.max(1, ERROR_QUESTIONS_PAGE + delta);
+      if (CURRENT_ERROR_STATS) renderErrorsView(CURRENT_ERROR_STATS, CURRENT_ERROR_ROWS);
+      const target = document.getElementById('errors-questions-container');
+      if (target) window.scrollTo({top:target.getBoundingClientRect().top + window.scrollY - 100,behavior:'smooth'});
+    }
+
     let CURRENT_ERROR_STATS = null;
     let CURRENT_ERROR_ROWS = [];
     let CURRENT_ARCHIVED_ERROR_ROWS = [];
@@ -2240,6 +2315,7 @@
       } else {
         ERROR_THEME_FILTER = themeSelect ? themeSelect.value : 'all';
       }
+      ERROR_QUESTIONS_PAGE = 1;
       if (CURRENT_ERROR_STATS) renderErrorsView(CURRENT_ERROR_STATS, CURRENT_ERROR_ROWS);
     }
 
@@ -2263,6 +2339,7 @@
       document.getElementById('errors-theme-name').textContent = 'Todos los temas';
       ERROR_BLOCK_FILTER = 'all';
       ERROR_THEME_FILTER = 'all';
+      ERROR_QUESTIONS_PAGE = 1;
       populateErrorsFilters();
       document.getElementById('btn-home-nav').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2366,22 +2443,43 @@
 
       const subContainer = document.getElementById('errors-subtopic-breakdown');
       subContainer.innerHTML = '';
-      Object.values(bySubtopicErr).forEach(item => {
-        if (item.seen === 0) return;
-        const pctFail = Math.round((item.wrong / item.seen) * 100);
-        const barColor = pctFail >= 40 ? 'bg-rose-500' : pctFail >= 20 ? 'bg-amber-500' : 'bg-emerald-500';
-        const card = document.createElement('div');
-        card.className = 'p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2';
-        card.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-sm text-slate-900">${item.info.title}</span>
-            <span class="text-xs font-extrabold text-slate-700">${item.wrong} fallos de ${item.seen} (${pctFail}%)</span>
-          </div>
-          <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
-            <div class="${barColor} h-2 rounded-full" style="width: ${pctFail}%"></div>
-          </div>
-        `;
-        subContainer.appendChild(card);
+      const hierarchy = new Map();
+      (ALL_QUESTIONS_FOR_ERRORS || QUESTION_BANK).forEach(q => {
+        const entry = stats.byQuestion[q._dbId];
+        if (!entry || !entry.seen) return;
+        const block = BLOCKS.find(b => b.id === q.blockId);
+        const theme = THEMES.find(t => t.id === q.themeId);
+        const blockKey = String(q.blockId || 'unknown');
+        const themeKey = String(q.themeId || 'unknown');
+        if (!hierarchy.has(blockKey)) hierarchy.set(blockKey, {name:block?.nombre || 'Bloque sin identificar',seen:0,wrong:0,themes:new Map()});
+        const b = hierarchy.get(blockKey); b.seen += entry.seen; b.wrong += entry.wrong;
+        if (!b.themes.has(themeKey)) b.themes.set(themeKey,{name:'Tema '+(theme?.numero || '?')+' · '+(theme?.nombre || 'Sin nombre'),seen:0,wrong:0,sections:new Map()});
+        const t = b.themes.get(themeKey); t.seen += entry.seen; t.wrong += entry.wrong;
+        const sectionKey = q.subtopic || 'sin-apartado';
+        if (!t.sections.has(sectionKey)) t.sections.set(sectionKey,{name:q.subtopicName || 'Apartado sin nombre',seen:0,wrong:0});
+        const a = t.sections.get(sectionKey); a.seen += entry.seen; a.wrong += entry.wrong;
+      });
+      const makeBreakdownRow = (name, data, level) => {
+        const pct = Math.round(data.wrong / data.seen * 100);
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center justify-between gap-2 py-2 '+(level==='section'?'pl-4':'');
+        const label = document.createElement('span'); label.className = level==='block'?'font-extrabold text-sm text-slate-900':level==='theme'?'font-bold text-sm text-slate-800':'text-xs text-slate-600'; label.textContent=name;
+        const value = document.createElement('span'); value.className='text-xs font-bold text-slate-700'; value.textContent=data.wrong+' fallos / '+data.seen+' respuestas ('+pct+'%)';
+        row.append(label,value);
+        const bar=document.createElement('div');bar.className='w-full h-2 rounded-full bg-slate-100 overflow-hidden';
+        const fill=document.createElement('div');fill.className='h-full '+(pct>=40?'bg-rose-500':pct>=20?'bg-amber-500':'bg-emerald-500');fill.style.width=pct+'%';bar.appendChild(fill);
+        const wrap=document.createElement('div');wrap.className='space-y-1';wrap.append(row,bar);return wrap;
+      };
+      hierarchy.forEach(block => {
+        const blockDetails=document.createElement('details');blockDetails.className='rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3';
+        const blockSummary=document.createElement('summary');blockSummary.className='cursor-pointer list-none';blockSummary.appendChild(makeBreakdownRow(block.name,block,'block'));blockDetails.appendChild(blockSummary);
+        block.themes.forEach(theme => {
+          const themeDetails=document.createElement('details');themeDetails.className='ml-2 sm:ml-4 border-l-2 border-indigo-100 pl-3 py-2 space-y-2';
+          const themeSummary=document.createElement('summary');themeSummary.className='cursor-pointer list-none';themeSummary.appendChild(makeBreakdownRow(theme.name,theme,'theme'));themeDetails.appendChild(themeSummary);
+          theme.sections.forEach(section=>themeDetails.appendChild(makeBreakdownRow(section.name,section,'section')));
+          blockDetails.appendChild(themeDetails);
+        });
+        subContainer.appendChild(blockDetails);
       });
       if (subContainer.innerHTML === '') {
         subContainer.innerHTML = '<div class="p-6 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm md:col-span-2">Todavía no hay intentos registrados.</div>';
@@ -2391,7 +2489,19 @@
       const container = document.getElementById('errors-questions-container');
       container.innerHTML = '';
 
-      const filteredRows = getFilteredErrorRows(rows);
+      const filteredRows = getFilteredErrorRows(rows).sort((a,b) => b.wrong-a.wrong || b.failRate-a.failRate || a.question.question.localeCompare(b.question.question));
+      const pageSize = 10;
+      const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+      ERROR_QUESTIONS_PAGE = Math.min(Math.max(1, ERROR_QUESTIONS_PAGE), pageCount);
+      const pageStart = (ERROR_QUESTIONS_PAGE - 1) * pageSize;
+      const pageRows = filteredRows.slice(pageStart, pageStart + pageSize);
+      const pagination = document.getElementById('errors-questions-pagination');
+      if (pagination) {
+        pagination.classList.toggle('hidden', filteredRows.length <= pageSize);
+        document.getElementById('errors-page-summary').textContent = 'Mostrando '+(pageStart+1)+'–'+Math.min(pageStart+pageSize,filteredRows.length)+' de '+filteredRows.length+' preguntas';
+        document.getElementById('errors-page-prev').disabled = ERROR_QUESTIONS_PAGE <= 1;
+        document.getElementById('errors-page-next').disabled = ERROR_QUESTIONS_PAGE >= pageCount;
+      }
       if (filteredRows.length === 0) {
         container.innerHTML = `<div class="p-8 text-center rounded-xl border border-dashed border-slate-300 text-slate-500 text-sm">No hay preguntas pendientes para este filtro. Las que aciertes en un repaso aparecerán en Errores archivados.</div>`;
         document.getElementById('errors-action-controls').classList.add('hidden');
@@ -2400,7 +2510,7 @@
       }
 
       let previousGroup = '';
-      filteredRows.forEach(({ question: q, seen, wrong, failRate }) => {
+      pageRows.forEach(({ question: q, seen, wrong, failRate }) => {
         const block = BLOCKS.find(b => b.id === q.blockId);
         const theme = THEMES.find(t => t.id === q.themeId);
         const groupTitle = (block ? block.nombre : 'Bloque') + ' · Tema ' + (theme ? theme.numero : '?');
@@ -2825,6 +2935,7 @@
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
+      document.getElementById('view-protocols').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       document.getElementById('btn-documents-nav').classList.add('hidden');
@@ -3238,6 +3349,7 @@
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
+      document.getElementById('view-protocols').classList.add('hidden');
       document.getElementById('view-agenda').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
       document.getElementById('selected-theme-title').textContent = '¡Bienvenida a tu espacio de estudio!';
@@ -3581,6 +3693,7 @@
 <script src="./agenda.js?v=1"></script>
 <script src="./commands.js?v=1"></script>
 <script src="./relational-study.js?v=1"></script>
-<script src="./relational-definitions.js?v=1"></script>
+<script src="./relational-definitions.js?v=2"></script>
+<script src="./protocols.js?v=1"></script>
 </body>
 </html>

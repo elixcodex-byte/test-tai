@@ -39,6 +39,7 @@ jobs:
           node --check commands.js
           node --check relational-study.js
           node --check relational-definitions.js
+          node --check protocols.js
 
       - name: Set up Deno
         uses: denoland/setup-deno@v2

@@ -37,10 +37,30 @@ const BANK=[
 {g:'Notaciones',q:'¿Qué es Métrica 3 en el contexto de estos apuntes?',o:['Una forma normal posterior a la 6FN.','Una metodología de planificación y desarrollo de sistemas que incluye técnicas de modelado.','Una operación del álgebra relacional.','Un gestor de bases de datos.'],a:1,e:'Métrica 3 es una metodología de planificación y desarrollo de sistemas. En el tema aparece como referencia para aplicar criterios de modelado y transformación.'},
 {g:'Notaciones',q:'Al aplicar una regla de transformación de Métrica 3, ¿qué debe hacerse?',o:['Tratar cualquier regla particular como una ley universal del modelo relacional.','Identificar que se está aplicando el criterio específico indicado por la metodología y por los apuntes.','Ignorar las restricciones de participación.','Eliminar las claves ajenas de la relación resultante.'],a:1,e:'Las reglas de Métrica 3 deben identificarse como criterios de esa metodología y del material, sin convertirlas automáticamente en reglas universales de todo diseño relacional.'},
 {g:'Notaciones',q:'¿Qué notación se asocia en los apuntes al nombre de Barker?',o:['Una notación gráfica de modelado entidad-relación.','Una operación para calcular divisiones relacionales.','Una forma normal.','Un lenguaje de definición de datos.'],a:0,e:'Barker es una notación gráfica de modelado de datos. Para reconocer sus símbolos concretos, utiliza la leyenda de tus apuntes y no la de otra notación.'},
-{g:'Notaciones',q:'¿Qué error debes evitar al comparar Chen, Barker y Crow’s Foot?',o:['Reconocer que todas describen estructuras de datos.','Interpretar los símbolos de una notación usando automáticamente la leyenda de otra.','Identificar entidades y relaciones.','Comprobar la participación de cada extremo.'],a:1,e:'Cada notación tiene convenciones gráficas propias. No se deben trasladar símbolos o significados de una a otra sin comprobar la leyenda.'}
+{g:'Notaciones',q:'¿Qué error debes evitar al comparar Chen, Barker y Crow’s Foot?',o:['Reconocer que todas describen estructuras de datos.','Interpretar los símbolos de una notación usando automáticamente la leyenda de otra.','Identificar entidades y relaciones.','Comprobar la participación de cada extremo.'],a:1,e:'Cada notación tiene convenciones gráficas propias. No se deben trasladar símbolos o significados de una a otra sin comprobar la leyenda.'},
+{g:'Álgebra relacional',q:'¿Qué operación del álgebra relacional selecciona las tuplas que cumplen una condición?',o:['Proyección (π).','Selección (σ).','Renombramiento (ρ).','División (÷).'],a:1,e:'La selección (σ) filtra filas o tuplas según un predicado y conserva las columnas de la relación de entrada.'},
+{g:'Álgebra relacional',q:'¿Qué operación obtiene únicamente determinadas columnas de una relación?',o:['Selección (σ).','Producto cartesiano (×).','Proyección (π).','Diferencia (−).'],a:2,e:'La proyección (π) selecciona atributos o columnas. En el álgebra relacional clásica elimina las tuplas duplicadas del resultado.'},
+{g:'Álgebra relacional',q:'¿Qué operación devuelve las tuplas que aparecen en R, en S o en ambas relaciones?',o:['Intersección (∩).','Unión (∪).','Diferencia (−).','Join (⋈).'],a:1,e:'La unión combina las tuplas de ambas relaciones y requiere que sean compatibles para la unión.'},
+{g:'Álgebra relacional',q:'¿Qué operación devuelve solo las tuplas comunes a dos relaciones compatibles?',o:['Intersección (∩).','Producto cartesiano (×).','Proyección (π).','Renombramiento (ρ).'],a:0,e:'La intersección (∩) devuelve los elementos que pertenecen simultáneamente a las dos relaciones.'},
+{g:'Álgebra relacional',q:'En la diferencia R − S, ¿qué tuplas se obtienen?',o:['Las que están en S pero no en R.','Las que están en R y también en S.','Las que están en R pero no en S.','Todas las combinaciones entre R y S.'],a:2,e:'La diferencia es direccional: R − S contiene las tuplas de R que no aparecen en S. En general no equivale a S − R.'},
+{g:'Álgebra relacional',q:'¿Qué operación combina cada tupla de R con cada tupla de S?',o:['Producto cartesiano (×).','Selección (σ).','División (÷).','Proyección (π).'],a:0,e:'El producto cartesiano genera todas las combinaciones posibles de tuplas de ambas relaciones.'},
+{g:'Álgebra relacional',q:'¿Qué operación permite expresar consultas del tipo «encontrar los alumnos que cursan todas las asignaturas obligatorias»?',o:['Unión (∪).','División (÷).','Renombramiento (ρ).','Selección (σ).'],a:1,e:'La división relacional se utiliza para expresar consultas universales, típicamente las formuladas con «todos».'},
+{g:'Álgebra relacional',q:'¿Qué operación cambia el nombre de una relación o de sus atributos dentro de una expresión?',o:['Proyección (π).','Renombramiento (ρ).','Intersección (∩).','Diferencia (−).'],a:1,e:'El renombramiento (ρ) permite asignar nombres nuevos a relaciones o atributos, por ejemplo para distinguir dos copias de una relación.'},
+{g:'Álgebra relacional',q:'¿Qué propiedad indica que el resultado de una operación del álgebra relacional vuelve a ser una relación?',o:['Atomicidad.','Clausura.','Integridad referencial.','Dependencia funcional.'],a:1,e:'La clausura permite encadenar operaciones: el resultado de una operación puede servir como entrada de otra.'},
+{g:'Álgebra relacional',q:'¿Qué diferencia básica existe entre JOIN (⋈) y UNION (∪)?',o:['JOIN combina columnas de tuplas relacionadas; UNION combina tuplas de relaciones compatibles.','JOIN elimina siempre duplicados y UNION añade columnas.','Son dos nombres para la misma operación.','UNION exige una condición de emparejamiento entre claves.'],a:0,e:'JOIN combina información de relaciones mediante una condición de correspondencia; UNION reúne tuplas de relaciones compatibles.'},
+{g:'Cálculo relacional',q:'¿Qué caracteriza al cálculo relacional frente al álgebra relacional?',o:['Describe una secuencia fija de operaciones.','Es declarativo: expresa qué resultados cumplen determinadas condiciones.','Solo trabaja con números y no con relaciones.','No utiliza lógica de predicados.'],a:1,e:'El cálculo relacional describe las condiciones que deben cumplir los datos deseados, sin especificar una secuencia de operaciones para obtenerlos.'},
+{g:'Cálculo relacional',q:'En el cálculo relacional de tuplas (TRC), ¿qué representan las variables?',o:['Relaciones completas como tablas físicas.','Tuplas completas de las relaciones.','Únicamente nombres de columnas.','Índices de almacenamiento.'],a:1,e:'En TRC las variables representan tuplas completas y los predicados expresan las condiciones que deben satisfacer.'},
+{g:'Cálculo relacional',q:'En el cálculo relacional de dominios (DRC), ¿qué representan las variables?',o:['Valores individuales de atributos.','Tuplas completas exclusivamente.','Tablas temporales.','Operaciones de unión.'],a:0,e:'En DRC las variables representan valores de los dominios de los atributos, no tuplas completas.'},
+{g:'Cálculo relacional',q:'¿Qué significa el cuantificador existencial ∃?',o:['La condición se cumple para todos los valores.','Existe al menos un valor que satisface la condición.','La condición no se cumple para ningún valor.','Se combinan dos relaciones compatibles.'],a:1,e:'∃ expresa existencia: basta con que al menos un valor haga verdadero el predicado.'},
+{g:'Cálculo relacional',q:'¿Qué significa el cuantificador universal ∀?',o:['Existe exactamente un valor.','La condición debe cumplirse para todos los valores considerados.','La condición se cumple para alguno, pero no todos.','La variable queda necesariamente libre.'],a:1,e:'∀ expresa que el predicado debe cumplirse para cada valor del conjunto considerado.'},
+{g:'Cálculo relacional',q:'En una expresión lógica P(x) ∧ Q(x), ¿qué significa el operador ∧?',o:['O lógico: basta una condición.','Y lógico: deben cumplirse ambas condiciones.','Negación de ambas condiciones.','Equivalencia entre dos relaciones.'],a:1,e:'∧ representa conjunción lógica (Y): las dos condiciones deben ser verdaderas.'},
+{g:'Cálculo relacional',q:'¿Cuándo está ligada una variable en el cálculo relacional?',o:['Cuando aparece dentro del alcance de un cuantificador que la gobierna.','Cuando no aparece en ninguna relación.','Cuando se utiliza como nombre de una tabla.','Cuando representa siempre el resultado final.'],a:0,e:'Una variable está ligada cuando queda dentro del alcance de un cuantificador; si no está cuantificada en ese ámbito, permanece libre.'},
+{g:'Cálculo relacional',q:'¿Qué papel tiene la seguridad de las expresiones en el cálculo relacional?',o:['Permite que el resultado sea infinito.','Restringe los resultados para que queden acotados por los dominios relevantes y sean finitos.','Sustituye los cuantificadores por operaciones de SQL.','Elimina la necesidad de predicados.'],a:1,e:'Las expresiones seguras evitan resultados no acotados y permiten obtener resultados finitos sobre bases de datos finitas.'},
+{g:'Cálculo relacional',q:'¿Qué expresa la equivalencia clásica entre álgebra relacional y cálculo relacional seguro?',o:['Que ambos tienen la misma capacidad expresiva, aunque utilizan enfoques distintos.','Que usan exactamente los mismos símbolos y operadores.','Que el cálculo es siempre más potente.','Que el álgebra solo puede expresar consultas de selección.'],a:0,e:'En el marco relacional clásico, el álgebra y el cálculo relacional seguro tienen la misma capacidad expresiva, aunque uno es operacional y el otro declarativo.'},
+{g:'Cálculo relacional',q:'¿Qué diferencia hay entre una variable libre y una variable ligada?',o:['La libre está cuantificada y la ligada nunca aparece en un predicado.','La ligada está dentro del alcance de un cuantificador; la libre no queda cuantificada en ese ámbito.','La libre representa una tabla y la ligada un índice.','No existe diferencia lógica entre ambas.'],a:1,e:'La distinción depende del alcance de los cuantificadores: las variables libres suelen determinar los valores o tuplas que se devuelven.'}
 ];
-const GROUPS=['Todas','Normalización','Correspondencias','Notaciones'];
-let selectedGroup='Todas',queue=[],index=0,score=0,answered=false;
+const GROUPS=['Todas','Álgebra relacional','Cálculo relacional','Normalización','Correspondencias','Notaciones'];
+let selectedGroup='Todas',selectedMode='study',queue=[],index=0,score=0,answered=false,selectedAnswer=null;
 const $=id=>document.getElementById(id);
 function shuffle(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x}
 function renderGroups(){
@@ -60,22 +80,49 @@ function closeRelationalDefinitionsTest(){
  $('relational-definitions-panel').classList.add('hidden');
  ['relational-study-list','relational-study-search','relational-study-categories','relational-study-count','relational-study-clear','relational-definitions-entry'].forEach(id=>{const n=$(id);if(n)n.classList.remove('hidden')});
 }
+function setRelationalDefinitionsMode(mode){
+ if(!['study','exam'].includes(mode))return;
+ selectedMode=mode;
+ const study=$('rel-def-mode-study'),exam=$('rel-def-mode-exam');
+ if(study)study.className=mode==='study'?'px-3 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white':'px-3 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700';
+ if(exam)exam.className=mode==='exam'?'px-3 py-2 rounded-lg text-xs font-bold bg-indigo-700 text-white':'px-3 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700';
+}
 function startRelationalDefinitionsQuiz(){
  const pool=selectedGroup==='Todas'?BANK:BANK.filter(x=>x.g===selectedGroup);
- queue=shuffle(pool);index=0;score=0;answered=false;
+ queue=shuffle(pool);index=0;score=0;answered=false;selectedAnswer=null;
  $('rel-def-start').classList.add('hidden');$('rel-def-quiz').classList.remove('hidden');renderQuestion();
 }
 function renderQuestion(){
  const q=queue[index],root=$('rel-def-quiz');root.innerHTML='';
- const top=document.createElement('div');top.className='flex items-center justify-between gap-2 text-xs text-slate-500';top.textContent='Pregunta '+(index+1)+' de '+queue.length+' · '+q.g;root.appendChild(top);
+ const top=document.createElement('div');top.className='flex items-center justify-between gap-2 text-xs text-slate-500';top.textContent='Pregunta '+(index+1)+' de '+queue.length+' · '+q.g+' · '+(selectedMode==='study'?'Modo estudio':'Modo examen');root.appendChild(top);
  const progress=document.createElement('div');progress.className='w-full h-2 rounded-full bg-slate-100 overflow-hidden';const bar=document.createElement('div');bar.className='h-full bg-violet-600';bar.style.width=(index/queue.length*100)+'%';progress.appendChild(bar);root.appendChild(progress);
  const title=document.createElement('h3');title.className='text-base sm:text-lg font-bold text-slate-900 leading-relaxed';title.textContent=q.q;root.appendChild(title);
- const opts=document.createElement('div');opts.className='grid grid-cols-1 gap-2';const letters=['A','B','C','D'];let correctIndex;
- const choices=shuffle(q.o.map((t,i)=>({t,correct:i===q.a})));correctIndex=choices.findIndex(x=>x.correct);
- choices.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='w-full text-left flex gap-3 items-start p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm text-slate-700';const letter=document.createElement('span');letter.className='w-6 h-6 shrink-0 rounded-md bg-slate-100 flex items-center justify-center text-xs font-bold';letter.textContent=letters[i];const t=document.createElement('span');t.className='min-w-0';t.textContent=o.t;b.append(letter,t);b.onclick=()=>{if(answered)return;answered=true;if(o.correct)score++;[...opts.children].forEach((el,j)=>{el.disabled=true;el.classList.remove('hover:bg-slate-50');if(choices[j].correct)el.className='w-full text-left flex gap-3 items-start p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-sm text-emerald-950';else if(j===i)el.className='w-full text-left flex gap-3 items-start p-3 rounded-xl border border-rose-300 bg-rose-50 text-sm text-rose-950'});feedback.textContent=(o.correct?'¡Correcto! ':'No es correcto. ')+q.e;feedback.classList.remove('hidden');next.classList.remove('hidden')};opts.appendChild(b)});
+ const opts=document.createElement('div');opts.className='grid grid-cols-1 gap-2';const letters=['A','B','C','D'];const choices=shuffle(q.o.map((t,i)=>({t,correct:i===q.a})));
+ choices.forEach((o,i)=>{
+  const b=document.createElement('button');b.type='button';b.className='w-full text-left flex gap-3 items-start p-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-sm text-slate-700';
+  const letter=document.createElement('span');letter.className='w-6 h-6 shrink-0 rounded-md bg-slate-100 flex items-center justify-center text-xs font-bold';letter.textContent=letters[i];
+  const t=document.createElement('span');t.className='min-w-0';t.textContent=o.t;b.append(letter,t);
+  b.onclick=()=>{
+   if(answered)return;answered=true;selectedAnswer=i;if(o.correct)score++;
+   [...opts.children].forEach((el,j)=>{
+    el.disabled=true;el.classList.remove('hover:bg-slate-50');
+    if(selectedMode==='study'&&choices[j].correct)el.className='w-full text-left flex gap-3 items-start p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-sm text-emerald-950';
+    else if(selectedMode==='study'&&j===i&&!o.correct)el.className='w-full text-left flex gap-3 items-start p-3 rounded-xl border border-rose-300 bg-rose-50 text-sm text-rose-950';
+    else if(selectedMode==='exam'&&j===i)el.className='w-full text-left flex gap-3 items-start p-3 rounded-xl border border-indigo-300 bg-indigo-50 text-sm text-indigo-950';
+   });
+   if(selectedMode==='study'){feedback.textContent=(o.correct?'¡Correcto! ':'No es correcto. ')+q.e;}
+   else {feedback.textContent='Respuesta registrada. La corrección se mostrará al finalizar el test.';}
+   feedback.classList.remove('hidden');next.classList.remove('hidden');
+  };
+  opts.appendChild(b);
+ });
  root.appendChild(opts);
  const feedback=document.createElement('div');feedback.className='hidden rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700 leading-relaxed';root.appendChild(feedback);
- const actions=document.createElement('div');actions.className='flex items-center justify-between gap-2 pt-2';const leave=document.createElement('button');leave.type='button';leave.className='text-sm text-slate-500 underline';leave.textContent='Salir del test';leave.onclick=()=>{root.classList.add('hidden');$('rel-def-start').classList.remove('hidden')};const next=document.createElement('button');next.type='button';next.className='hidden px-5 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold';next.textContent=index===queue.length-1?'Ver resultado':'Siguiente';next.onclick=()=>{if(index<queue.length-1){index++;answered=false;renderQuestion()}else renderResult()};actions.append(leave,next);root.appendChild(actions);
+ const actions=document.createElement('div');actions.className='flex items-center justify-between gap-2 pt-2';
+ const leave=document.createElement('button');leave.type='button';leave.className='text-sm text-slate-500 underline';leave.textContent='Salir del test';leave.onclick=()=>{root.classList.add('hidden');$('rel-def-start').classList.remove('hidden')};
+ const next=document.createElement('button');next.className='hidden px-5 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold';next.textContent=index===queue.length-1?'Ver resultado':'Siguiente';
+ next.onclick=()=>{if(index<queue.length-1){index++;answered=false;selectedAnswer=null;renderQuestion()}else renderResult()};
+ actions.append(leave,next);root.appendChild(actions);
 }
 function renderResult(){
  const root=$('rel-def-quiz');root.innerHTML='';const pct=Math.round(score/queue.length*100);
@@ -84,8 +131,16 @@ function renderResult(){
  const again=document.createElement('button');again.type='button';again.className='px-5 py-2.5 rounded-xl bg-violet-700 text-white text-sm font-bold';again.textContent='Repetir esta familia';again.onclick=startRelationalDefinitionsQuiz;root.appendChild(again);
  const back=document.createElement('button');back.type='button';back.className='ml-2 px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold';back.textContent='Volver a las fichas';back.onclick=closeRelationalDefinitionsTest;root.appendChild(back);
 }
+function renderResult(){
+ const root=$('rel-def-quiz');root.innerHTML='';const pct=Math.round(score/queue.length*100);
+ const h=document.createElement('h3');h.className='text-xl font-extrabold text-slate-900';h.textContent='Entrenamiento terminado';root.appendChild(h);
+ const p=document.createElement('p');p.className='text-sm text-slate-600';p.textContent='Modo '+(selectedMode==='study'?'estudio':'examen')+': has acertado '+score+' de '+queue.length+' preguntas ('+pct+'%).';root.appendChild(p);
+ const again=document.createElement('button');again.type='button';again.className='px-5 py-2.5 rounded-xl bg-violet-700 text-white text-sm font-bold';again.textContent='Repetir esta categoría';again.onclick=startRelationalDefinitionsQuiz;root.appendChild(again);
+ const back=document.createElement('button');back.type='button';back.className='ml-2 px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold';back.textContent='Volver a las fichas';back.onclick=closeRelationalDefinitionsTest;root.appendChild(back);
+}
 document.addEventListener('DOMContentLoaded',renderGroups);
 window.openRelationalDefinitionsTest=openRelationalDefinitionsTest;
 window.closeRelationalDefinitionsTest=closeRelationalDefinitionsTest;
 window.startRelationalDefinitionsQuiz=startRelationalDefinitionsQuiz;
+window.setRelationalDefinitionsMode=setRelationalDefinitionsMode;
 })();
