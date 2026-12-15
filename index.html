@@ -1953,14 +1953,14 @@
     /**
      * REGISTRO DE ERRORES EN SUPABASE (compartido entre dispositivos)
      */
-    async function saveAttemptToSupabase(activeQuestions, modo, notaSobre10, tiempoSeg) {
+    async function saveAttemptToSupabase(activeQuestions, modo, notaSobre10, tiempoSeg, errorReviewMode = null) {
       const themeIds = ACTIVE_THEME_IDS.length ? ACTIVE_THEME_IDS : (TEMA_ID ? [TEMA_ID] : []);
       const selectedThemes = THEMES.filter(t => themeIds.includes(t.id));
       const blockIds = [...new Set(selectedThemes.map(t => t.bloque_id))];
       const { data: intento, error: intentoErr } = await sb
         .from('intentos')
         .insert({
-          modo,
+          modo: errorReviewMode ? 'errores_' + errorReviewMode : modo,
           tema_id: themeIds.length === 1 ? themeIds[0] : null,
           bloque_id: blockIds.length === 1 ? blockIds[0] : null,
           nota_sobre_10: notaSobre10,
@@ -2187,6 +2187,7 @@
     let CURRENT_ERROR_STATS = null;
     let CURRENT_ERROR_ROWS = [];
     let CURRENT_ARCHIVED_ERROR_ROWS = [];
+    let CURRENT_ERROR_REVIEW_MODE = null;
     let ERROR_BLOCK_FILTER = 'all';
     let ERROR_THEME_FILTER = 'all';
 
@@ -2268,6 +2269,7 @@
         const rows = buildFrequentErrorsRows(stats);
         CURRENT_ERROR_STATS = stats;
         CURRENT_ERROR_ROWS = rows;
+        CURRENT_ARCHIVED_ERROR_ROWS = buildArchivedErrorsRows(stats);
         renderErrorsView(stats, rows);
       } catch (e) {
         console.error(e);
@@ -2290,7 +2292,19 @@
       if (!shuffleToggle || shuffleToggle.checked) {
         pool = shuffleArray(pool);
       }
-      launchQuizSession(pool, targetMode);
+      launchQuizSession(pool, targetMode, targetMode);
+    }
+
+    async function repeatArchivedErrors(targetMode) {
+      const stats = await fetchErrorStats();
+      const rows = getFilteredErrorRows(buildArchivedErrorsRows(stats));
+      if (!rows.length) return;
+      let pool = rows.map(r => r.question);
+      ACTIVE_THEME_IDS = [...new Set(pool.map(q => q.themeId).filter(Boolean))];
+      TEMA_ID = ACTIVE_THEME_IDS.length === 1 ? ACTIVE_THEME_IDS[0] : null;
+      SUBTOPICS = ERROR_SUBTOPICS;
+      if (document.getElementById('opt-shuffle-q')?.checked !== false) pool = shuffleArray(pool);
+      launchQuizSession(pool, targetMode, targetMode);
     }
 
     async function confirmClearErrorHistory() {
@@ -2755,7 +2769,8 @@
       launchQuizSession(pool, state.mode);
     }
 
-    function launchQuizSession(rawQuestions, mode) {
+    function launchQuizSession(rawQuestions, mode, errorReviewMode = null) {
+      CURRENT_ERROR_REVIEW_MODE = errorReviewMode;
       stopTimer();
       state.mode = mode;
       state.isFinished = false;
@@ -3275,9 +3290,11 @@
       };
 
       try {
-        await saveAttemptToSupabase(state.activeQuestions, state.mode, gradeOver10, state.secondsElapsed);
+        await saveAttemptToSupabase(state.activeQuestions, state.mode, gradeOver10, state.secondsElapsed, CURRENT_ERROR_REVIEW_MODE);
+        CURRENT_ERROR_REVIEW_MODE = null;
         await refreshErrorsBadge();
       } catch (e) {
+        CURRENT_ERROR_REVIEW_MODE = null;
         console.error('No se pudo guardar el intento en Supabase', e);
         const alertBox = document.getElementById('setup-alert');
         if (alertBox) {
