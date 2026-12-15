@@ -1288,10 +1288,12 @@
 
     function updateSpecialLinuxPanel() {
       const panel = document.getElementById('special-linux-panel');
-      if (!panel) return;
+      const relationalPanel = document.getElementById('special-relational-panel');
       const isLinuxTopic = Number(TEMA_ID) === 14;
-      panel.classList.toggle('hidden', !isLinuxTopic);
-      if (!isLinuxTopic) return;
+      const isRelationalTopic = Number(TEMA_ID) === 16;
+      if (panel) panel.classList.toggle('hidden', !isLinuxTopic);
+      if (relationalPanel) relationalPanel.classList.toggle('hidden', !isRelationalTopic);
+      if (!isLinuxTopic || !panel) return;
       const keyCount = QUESTION_BANK.filter(q => q.category === 'clave').length;
       const hardCount = QUESTION_BANK.filter(q => q.category === 'chunga').length;
       document.getElementById('special-key-count').textContent = keyCount + ' preguntas';
