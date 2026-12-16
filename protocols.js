@@ -41,10 +41,10 @@ function setProtocolMode(next){
 }
 function selectedProtocols(){return activeFamily==='Todas'?PROTOCOLS:PROTOCOLS.filter(p=>p.family===activeFamily)}
 function updateCount(){
- const total=selectedProtocols().length*2;
+ const total=selectedProtocols().length*2+(activeFamily==='Todas'?FAMILIES.length:1);
  const selected=questionCount==='all'?total:Math.min(total,Number(questionCount)||total);
  const el=$('protocols-count');
- if(el)el.textContent=selectedProtocols().length+' elementos · '+selected+' de '+total+' preguntas';
+ if(el)el.textContent=selectedProtocols().length+' protocolos/estándares · '+selected+' de '+total+' preguntas';
 }
 function renderCategories(){
  const root=$('protocols-category-list');if(!root)return;
