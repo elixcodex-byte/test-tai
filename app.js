@@ -54,7 +54,7 @@
 
     function openLatestQuestionsView() {
       closeMobileMenu();
-      ['view-setup','view-quiz','view-results','view-errors','view-documents','view-agenda'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['view-setup','view-quiz','view-results','view-errors','view-documents','view-agenda','view-exams'].forEach(id => document.getElementById(id).classList.add('hidden'));
       document.getElementById('view-latest').classList.remove('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
@@ -612,6 +612,7 @@
      * BIBLIOTECA DOCUMENTAL: la clave de administración vive solo en memoria.
      */
     function openDocumentsView() {
+      document.getElementById('view-exams').classList.add('hidden');
       if (!document.getElementById('view-quiz').classList.contains('hidden')) return;
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
@@ -1300,6 +1301,7 @@
     }
 
     async function openErrorsView() {
+      document.getElementById('view-exams').classList.add('hidden');
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-quiz').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
