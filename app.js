@@ -1910,6 +1910,7 @@
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
       document.getElementById('view-protocols').classList.add('hidden');
+      document.getElementById('view-exams').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       document.getElementById('btn-documents-nav').classList.add('hidden');
