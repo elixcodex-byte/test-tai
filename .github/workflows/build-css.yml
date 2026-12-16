@@ -26,8 +26,8 @@ jobs:
       - name: Verify generated stylesheet
         run: |
           test -s styles.css
-          grep -q '\\.hidden' styles.css
-          grep -q '\\.bg-indigo-600' styles.css
+                    grep -q '\.hidden' styles.css
+                    grep -q '\.bg-indigo-600' styles.css
           echo "Generated CSS: $(wc -c < styles.css) bytes"
       - name: Publish compiled stylesheet to main
         run: |
