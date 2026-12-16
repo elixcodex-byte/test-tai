@@ -19,7 +19,10 @@ async function loadOfficialExamFilters() {
   const summary=document.getElementById('official-filter-summary');
   if (OFFICIAL_EXAM_FILTERS_READY) { updateOfficialSectionOptions(); return; }
   try {
-    const {data,error}=await sb.from('apartados').select('id,codigo,nombre,tema_id').order('orden');
+    const {data:officialQuestions,error:questionsError}=await sb.from('preguntas').select('apartado_id').like('codigo_examen','TAI2025-%');
+    if(questionsError) throw questionsError;
+    const sectionIds=[...new Set((officialQuestions||[]).map(q=>q.apartado_id).filter(Boolean))];
+    const {data,error}=await sb.from('apartados').select('id,codigo,nombre,tema_id').in('id',sectionIds).order('orden');
     if(error) throw error;
     OFFICIAL_EXAM_SECTIONS=data||[];
     const block=document.getElementById('official-filter-block');
