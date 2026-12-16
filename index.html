@@ -1178,7 +1178,7 @@
         ]);
         if (results[0].error) throw results[0].error;
         if (results[1].error) throw results[1].error;
-        const qRows = (results[0].data || []).filter(q => q.categoria_test !== 'especial_protocolos'), apRows = results[1].data || [];
+        const qRows = (results[0].data || []).filter(q => !['especial_protocolos','especial_relational_definitions'].includes(q.categoria_test)), apRows = results[1].data || [];
         const apById = Object.fromEntries(apRows.map(a => [a.id, a]));
         const themeById = Object.fromEntries(THEMES.map(t => [t.id, t]));
         const blockById = Object.fromEntries(BLOCKS.map(b => [b.id, b]));
@@ -1454,7 +1454,7 @@
         const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test')
           .in('apartado_id', apIds).eq('activa', true);
         if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
-        qRows = (data || []).filter(q => q.categoria_test !== 'especial_protocolos');
+        qRows = (data || []).filter(q => !['especial_protocolos','especial_relational_definitions'].includes(q.categoria_test));
       }
 
       const qIds = qRows.map(q => q.id);
