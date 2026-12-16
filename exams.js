@@ -109,6 +109,7 @@ async function startOfficialExam(model, filters = null) {
     if(se)throw se;
     const aBy=Object.fromEntries((sections||[]).map(a=>[a.id,a]));
     const tBy=Object.fromEntries(THEMES.map(t=>[t.id,t]));
+    const bBy=Object.fromEntries(BLOCKS.map(b=>[b.id,b]));
     ordered=ordered.filter(item=>{
       const q=questionIdsById[item.pregunta_id],ap=q&&aBy[q.apartado_id],theme=ap&&tBy[ap.tema_id];
       return !!q&&!!ap&&(!filters||(!filters.blockId||theme?.bloque_id===filters.blockId)&&(!filters.themeId||ap.tema_id===filters.themeId)&&(!filters.sectionId||ap.id===filters.sectionId));
