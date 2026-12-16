@@ -420,7 +420,7 @@
       const apIds = apRows.map(a => a.id);
       let qRows = [];
       if (apIds.length) {
-        const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test')
+        const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test,anulada')
           .in('apartado_id', apIds).eq('activa', true);
         if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
         qRows = (data || []).filter(q => !['especial_protocolos','especial_relational_definitions'].includes(q.categoria_test));
@@ -458,7 +458,8 @@
           optionIds: opts.map(o => o.id),
           correctIndex: opts.findIndex(o => o.es_correcta),
           explanation: q.explicacion,
-          category: q.categoria_test || null
+          category: q.categoria_test || null,
+          anulada: !!q.anulada
         };
       });
     }
@@ -1033,7 +1034,7 @@
       }
 
       const respuestasRows = activeQuestions.map(q => {
-        const answered = q.userAnswer !== null;
+        const answered = q.userAnswer !== null && !q.anulada;
         return {
           intento_id: intento.id,
           pregunta_id: q._dbId,
@@ -2079,7 +2080,7 @@
       }
 
       // Question text
-      document.getElementById('q-text').textContent = `${idx + 1}. ${q.question}`;
+      document.getElementById('q-text').textContent = `${idx + 1}. ${q.anulada ? '[ANULADA · NO PUNTÚA] ' : ''}${q.question}`;
 
       // Render Options (A, B, C, D)
       const letters = ['A', 'B', 'C', 'D'];
@@ -2091,7 +2092,7 @@
       q.preparedOptions.forEach((opt, optIdx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.disabled = isStudyAnswered;
+        btn.disabled = isStudyAnswered || !!q.anulada;
         btn.onclick = () => selectOption(optIdx);
 
         let cardClass = 'option-card w-full text-left p-4 rounded-xl border-2 flex items-start gap-3.5 transition ';
@@ -2404,6 +2405,7 @@
       });
 
       state.activeQuestions.forEach(q => {
+        if (q.anulada) return;
         bySubtopic[q.subtopic].total++;
         if (q.userAnswer === null) {
           blank++;
@@ -2419,8 +2421,9 @@
         }
       });
 
-      const total = state.activeQuestions.length;
-      // Official Formula: +1 per correct, -1/3 per wrong, 0 per blank
+      const anuladas = state.activeQuestions.filter(q => q.anulada).length;
+      const total = state.activeQuestions.filter(q => !q.anulada).length;
+      // Official Formula: +1 per correct, -1/3 per wrong, 0 per blank. Officially annulled items do not count.
       const penaltyPoints = wrong / 3;
       const rawNetScore = correct - penaltyPoints;
       const netScoreClamped = Math.max(0, rawNetScore);
@@ -2440,6 +2443,7 @@
         accuracy,
         failedQuestions,
         blankQuestions,
+        anuladas,
         bySubtopic
       };
 
