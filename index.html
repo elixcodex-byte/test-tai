@@ -2195,9 +2195,11 @@
       if (sharedHistoryRefreshTimer) clearTimeout(sharedHistoryRefreshTimer);
       sharedHistoryRefreshTimer = setTimeout(async () => {
         sharedHistoryRefreshTimer = null;
+        // Si el usuario no está viendo Errores, dejamos el historial para cuando entre.
+        // Así una notificación en tiempo real no fuerza una descarga completa en segundo plano.
+        if (document.getElementById('view-errors').classList.contains('hidden')) return;
         try {
-          await refreshErrorsBadge();
-          if (!document.getElementById('view-errors').classList.contains('hidden')) await openErrorsView();
+          await openErrorsView();
         } catch (e) { console.warn('No se pudo actualizar el historial compartido', e); }
       }, 450);
     }
@@ -2298,20 +2300,18 @@
       });
     }
 
-    async function refreshErrorsBadge() {
-      try {
-        const stats = await fetchErrorStats();
-        const rows = buildFrequentErrorsRows(stats);
-        const badge = document.getElementById('errors-nav-badge');
-        if (!badge) return;
-        if (rows.length > 0) {
-          badge.textContent = rows.length;
-          badge.classList.remove('hidden');
-        } else {
-          badge.classList.add('hidden');
-        }
-      } catch (e) {
-        console.error('No se pudo actualizar el contador de errores', e);
+    async function refreshErrorsBadge(stats = CURRENT_ERROR_STATS) {
+      // No cargar todo el historial solo para pintar el contador de inicio.
+      // El contador se actualiza con estadísticas ya cargadas al abrir Errores.
+      if (!stats) return;
+      const badge = document.getElementById('errors-nav-badge');
+      if (!badge) return;
+      const rows = buildFrequentErrorsRows(stats);
+      if (rows.length > 0) {
+        badge.textContent = rows.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
       }
     }
 
@@ -2412,6 +2412,7 @@
         CURRENT_ERROR_STATS = stats;
         CURRENT_ERROR_ROWS = rows;
         CURRENT_ARCHIVED_ERROR_ROWS = buildArchivedErrorsRows(stats);
+        await refreshErrorsBadge(stats);
         renderErrorsView(stats, rows);
       } catch (e) {
         console.error(e);
