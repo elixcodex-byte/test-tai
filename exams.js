@@ -121,6 +121,10 @@ async function startOfficialExam(model, filters = null) {
     ACTIVE_THEME_IDS=[...new Set(usedSections.map(a=>a.tema_id))];
     TEMA_ID=ACTIVE_THEME_IDS.length===1?ACTIVE_THEME_IDS[0]:null;
     CURRENT_THEME=TEMA_ID?THEMES.find(t=>t.id===TEMA_ID):null;
+    const selectedBlock=filters?.blockId?BLOCKS.find(b=>b.id===filters.blockId):null;
+    const selectedTheme=filters?.themeId?THEMES.find(t=>t.id===filters.themeId):null;
+    document.getElementById('header-block-name').textContent=selectedBlock?selectedBlock.nombre:(ACTIVE_THEME_IDS.length===1?(BLOCKS.find(b=>b.id===CURRENT_THEME?.bloque_id)?.nombre||'Exámenes oficiales'):'Exámenes oficiales');
+    document.getElementById('header-theme-name').textContent=selectedTheme?('Tema '+selectedTheme.numero):(TEMA_ID?'Tema '+CURRENT_THEME.numero:'2025 · Selección');
     const pool=ordered.map(item=>{
       const q=qBy[item.pregunta_id],ap=q&&aBy[q.apartado_id]; if(!q||!ap)throw new Error('Falta una pregunta o su apartado.');
       const theme=tBy[ap.tema_id],block=theme&&bBy[theme.bloque_id],opts=(oBy[q.id]||[]).slice().sort((a,b)=>a.orden-b.orden),ann=!!item.anulada||!!q.anulada;
