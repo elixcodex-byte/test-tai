@@ -41,6 +41,7 @@ jobs:
           node --check relational-definitions.js
           node --check protocols.js
           node --check app.js
+          node --check exams.js
 
       - name: Build Tailwind CSS (verification)
         run: |
