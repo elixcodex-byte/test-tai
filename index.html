@@ -92,6 +92,7 @@
           <span id="timer-text">00:00</span>
         </div>
         <button id="btn-home-nav" onclick="closeMobileMenu(); goHomeConfirm()" class="hidden text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Inicio / Configurar</button>
+        <button id="btn-exams-nav" onclick="closeMobileMenu(); openExamsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Exámenes</button>
         <button id="btn-documents-nav" onclick="closeMobileMenu(); openDocumentsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Documentos</button>
         <button id="btn-commands-nav" style="display:none" onclick="closeMobileMenu(); openCommandsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Comandos</button>
         <button id="btn-relational-study-nav" style="display:none" onclick="closeMobileMenu(); openRelationalStudyView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Álgebra y cálculo</button>
@@ -1018,7 +1019,25 @@
       </div>
     </section>
 
-  </main>
+  
+    <section id="view-exams" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+        <span class="inline-flex items-center px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100">Exámenes oficiales</span>
+        <h1 class="text-2xl font-extrabold text-slate-900 mt-3">Exámenes TAI · 2025</h1>
+        <p class="text-sm text-slate-600 mt-2">Practica cada modelo completo, con sus preguntas ordinarias y de reserva. Se conservan las preguntas anuladas, que no puntúan.</p>
+        <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-3">
+          <button type="button" onclick="startOfficialExam('A')" class="p-5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-left"><strong class="block text-slate-900">Modelo A</strong><span class="text-xs text-slate-500">80 ordinarias + 5 de reserva</span></button>
+          <button type="button" onclick="startOfficialExam('B')" class="p-5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-left"><strong class="block text-slate-900">Modelo B</strong><span class="text-xs text-slate-500">80 ordinarias + 5 de reserva</span></button>
+          <button type="button" onclick="startOfficialExam('ALL')" class="p-5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-left"><strong class="block text-slate-900">Ambos modelos</strong><span class="text-xs text-slate-500">170 apariciones, sin fusionar preguntas repetidas</span></button>
+        </div>
+        <div class="mt-5 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 border border-slate-200 p-4">
+          <label for="official-exam-mode" class="text-sm font-semibold text-slate-700">Modo de práctica</label>
+          <select id="official-exam-mode" class="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="exam">Modo examen</option><option value="study">Modo estudio</option></select>
+          <span id="official-exam-status" class="text-xs text-slate-500">Los resultados se guardan en el historial habitual.</span>
+        </div>
+      </div>
+    </section>
+</main>
 
   <!-- Custom Confirmation Modal (No alert/confirm used) -->
   <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
@@ -1060,6 +1079,7 @@
 
   <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
   <script src="./app.js?v=1"></script>
+<script src="./exams.js?v=1"></script>
 
 </div>
 <script src="./agenda.js?v=1"></script>
