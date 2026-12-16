@@ -150,7 +150,7 @@
         const blockById = Object.fromEntries(BLOCKS.map(b => [b.id, b]));
         const allRows = [];
         for (let from = 0; ; from += 1000) {
-          const { data, error } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,creada_en,categoria_test')
+          const { data, error } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,creada_en,categoria_test,anulada')
             .eq('activa', true).order('creada_en', { ascending: false }).order('id', { ascending: false }).range(from, from + 999);
           if (error) throw error;
           allRows.push(...(data || []));
@@ -170,7 +170,7 @@
         latestQuestionsPool = filtered.map(q => {
           const ap = apById[q.apartado_id], theme = themeById[ap.tema_id], block = blockById[theme.bloque_id];
           return { id:'q-'+q.id, _dbId:q.id, apartadoDbId:q.apartado_id, subtopic:ap.nombre, subtopicName:ap.nombre,
-            themeId:theme.id, blockId:block.id, question:q.enunciado, options:[], optionIds:[], correctIndex:-1,
+            themeId:theme.id, blockId:block.id, question:q.enunciado, options:[], optionIds:[], correctIndex:-1, anulada:!!q.anulada,
             explanation:q.explicacion, createdAt:q.creada_en,
             themeLabel:'Bloque '+block.orden+' · Tema '+theme.numero+' · '+theme.nombre };
         });
@@ -215,8 +215,8 @@
         optionRows.forEach(o => (byQuestion[o.pregunta_id] ||= []).push(o));
         const pool = latestQuestionsPool.map(q => {
           const opts = (byQuestion[q._dbId] || []).slice().sort((a,b) => a.orden-b.orden);
-          if (opts.length !== 4 || opts.filter(o => o.es_correcta).length !== 1)
-            throw new Error('La pregunta ' + q._dbId + ' no tiene exactamente cuatro opciones y una respuesta correcta. No se ha iniciado el test.');
+          if (opts.length !== 4 || (!q.anulada && opts.filter(o => o.es_correcta).length !== 1) || (q.anulada && opts.some(o => o.es_correcta)))
+            throw new Error('La pregunta ' + q._dbId + ' no tiene una estructura válida de opciones. No se ha iniciado el test.');
           return { ...q, options:opts.map(o=>o.texto), optionIds:opts.map(o=>o.id), correctIndex:opts.findIndex(o=>o.es_correcta) };
         });
         ACTIVE_THEME_IDS = [...new Set(pool.map(q => q.themeId))];
