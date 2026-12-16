@@ -42,6 +42,14 @@ jobs:
           node --check protocols.js
           node --check app.js
 
+      - name: Build Tailwind CSS (verification)
+        run: |
+          npx --yes tailwindcss@3.4.17 --config tailwind.config.cjs --input tailwind.input.css --output /tmp/tai-styles.css --minify
+          test -s /tmp/tai-styles.css
+          grep -q '\\.hidden' /tmp/tai-styles.css
+          grep -q '\\.bg-indigo-600' /tmp/tai-styles.css
+
+
       - name: Set up Deno
         uses: denoland/setup-deno@v2
         with:
