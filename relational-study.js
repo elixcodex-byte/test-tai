@@ -35,7 +35,7 @@ function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className
 function codeLine(parent,value){const pre=el('pre','mt-2 overflow-x-auto rounded-lg bg-slate-950 text-slate-100 p-3 text-xs sm:text-sm leading-relaxed');pre.appendChild(el('code','font-mono',value));parent.appendChild(pre)}
 function openRelationalStudyView(){
  closeMobileMenu();
- ['view-setup','view-quiz','view-results','view-errors','view-documents','view-latest','view-agenda','view-commands'].forEach(id=>{const n=document.getElementById(id);if(n)n.classList.add('hidden')});
+ ['view-setup','view-quiz','view-results','view-errors','view-documents','view-latest','view-agenda','view-commands','view-exams'].forEach(id=>{const n=document.getElementById(id);if(n)n.classList.add('hidden')});
  document.getElementById('view-relational-study').classList.remove('hidden');
  document.getElementById('btn-home-nav').classList.remove('hidden');
  document.getElementById('btn-documents-nav').classList.remove('hidden');

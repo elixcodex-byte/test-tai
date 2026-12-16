@@ -292,7 +292,7 @@
   async function openAgendaView() {
     if (!document.getElementById('view-quiz').classList.contains('hidden')) return;
     if (typeof closeMobileMenu === 'function') closeMobileMenu();
-    ['view-setup','view-quiz','view-results','view-errors','view-documents','view-latest','view-commands'].forEach(id => {
+    ['view-setup','view-quiz','view-results','view-errors','view-documents','view-latest','view-commands','view-exams'].forEach(id => {
       const node = document.getElementById(id);
       if (node) node.classList.add('hidden');
     });
