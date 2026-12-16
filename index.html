@@ -427,6 +427,10 @@
         </div>
       </div>
       <div id="latest-questions-list" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-3"><div class="p-6 text-center text-sm text-slate-500">Cargando...</div></div>
+      <div id="latest-pagination" class="hidden bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+        <span id="latest-page-summary" class="text-xs text-slate-500"></span>
+        <div class="flex gap-2"><button type="button" id="latest-page-prev" onclick="changeLatestQuestionsPage(-1)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold disabled:opacity-40">Anterior</button><button type="button" id="latest-page-next" onclick="changeLatestQuestionsPage(1)" class="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold disabled:opacity-40">Siguiente</button></div>
+      </div>
     </section>
 
 <!-- ==================== VIEW COMMANDS: LINUX COMMAND CATALOG ==================== -->
@@ -1129,7 +1133,11 @@
     }
     let DOCUMENT_ADMIN_TOKEN = restoreAdminAccess();
     let ACTIVE_THEME_IDS = [];
+
     let latestQuestionsPool = [];
+    let latestQuestionsPage = 1;
+    let latestQuestionsLoadToken = 0;
+    const LATEST_QUESTIONS_PAGE_SIZE = 50;
 
     function openLatestQuestionsView() {
       closeMobileMenu();
@@ -1165,107 +1173,155 @@
       if ([...themeSelect.options].some(o => o.value === current)) themeSelect.value = current;
     }
 
-    async function loadLatestQuestionsView() {
+    function changeLatestQuestionsPage(direction) {
+      const pages = Math.max(1, Math.ceil(latestQuestionsPool.length / LATEST_QUESTIONS_PAGE_SIZE));
+      latestQuestionsPage = Math.max(1, Math.min(pages, latestQuestionsPage + direction));
+      renderLatestQuestionsPage();
+    }
+
+    async function renderLatestQuestionsPage() {
       const list = document.getElementById('latest-questions-list');
-      const summary = document.getElementById('latest-summary');
-      const practiceBtn = document.getElementById('latest-practice-btn');
-      list.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">Consultando las últimas incorporaciones...</div>';
-      practiceBtn.disabled = true; latestQuestionsPool = [];
+      const pagination = document.getElementById('latest-pagination');
+      const start = (latestQuestionsPage - 1) * LATEST_QUESTIONS_PAGE_SIZE;
+      const rows = latestQuestionsPool.slice(start, start + LATEST_QUESTIONS_PAGE_SIZE);
+      const pages = Math.max(1, Math.ceil(latestQuestionsPool.length / LATEST_QUESTIONS_PAGE_SIZE));
+      list.innerHTML = '<div class="p-5 text-center text-sm text-slate-500">Cargando fuentes de esta página...</div>';
       try {
-        const results = await Promise.all([
-          sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,creada_en,categoria_test').eq('activa', true).order('creada_en', { ascending: false }).order('id', { ascending: false }).limit(1000),
-          sb.from('apartados').select('id,codigo,nombre,tema_id')
-        ]);
-        if (results[0].error) throw results[0].error;
-        if (results[1].error) throw results[1].error;
-        const qRows = (results[0].data || []).filter(q => !['especial_protocolos','especial_relational_definitions'].includes(q.categoria_test)), apRows = results[1].data || [];
-        const apById = Object.fromEntries(apRows.map(a => [a.id, a]));
-        const themeById = Object.fromEntries(THEMES.map(t => [t.id, t]));
-        const blockById = Object.fromEntries(BLOCKS.map(b => [b.id, b]));
-        const blockFilter = document.getElementById('latest-block').value;
-        const themeFilter = document.getElementById('latest-theme').value;
-        let filtered = qRows.filter(q => {
-          const ap = apById[q.apartado_id], theme = ap ? themeById[ap.tema_id] : null;
-          if (!theme) return false;
-          if (themeFilter !== 'all' && String(theme.id) !== themeFilter) return false;
-          if (blockFilter !== 'all' && String(theme.bloque_id) !== blockFilter) return false;
-          return true;
-        });
-        const requested = document.getElementById('latest-count').value;
-        if (requested !== 'all') filtered = filtered.slice(0, Number(requested));
-        if (!filtered.length) {
-          summary.textContent = 'No hay preguntas disponibles con estos filtros.';
-          list.innerHTML = '<div class="p-8 text-center text-sm text-slate-500">Todavía no hay preguntas para mostrar con esta selección.</div>';
-          return;
-        }
-        const ids = filtered.map(q => q.id);
-        const sourceResult = await sb.from('pregunta_fuentes')
-          .select('pregunta_id,fuentes_preguntas(titulo,nombre_archivo)').in('pregunta_id', ids);
-        const optionRows = [];
-        for (let i = 0; i < ids.length; i += 400) {
-          const batchIds = ids.slice(i, i + 400);
-          for (let from = 0; ; from += 1000) {
-            const { data, error } = await sb.from('opciones')
-              .select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id', batchIds)
-              .order('id').range(from, from + 999);
-            if (error) throw error;
-            optionRows.push(...(data || []));
-            if (!data || data.length < 1000) break;
-          }
-        }
-        const optsById = {};
-        optionRows.forEach(o => (optsById[o.pregunta_id] = optsById[o.pregunta_id] || []).push(o));
+        const ids = rows.map(q => q._dbId);
         const sourceById = {};
-        if (!sourceResult.error) (sourceResult.data || []).forEach(s => {
-          const src = Array.isArray(s.fuentes_preguntas) ? s.fuentes_preguntas[0] : s.fuentes_preguntas;
-          if (src) sourceById[s.pregunta_id] = src.titulo || src.nombre_archivo || 'Documento de apuntes';
-        });
-        latestQuestionsPool = filtered.map(q => {
-          const ap = apById[q.apartado_id], theme = themeById[ap.tema_id], block = blockById[theme.bloque_id];
-          const opts = (optsById[q.id] || []).slice().sort((a,b) => a.orden-b.orden);
-          return {
-            id: 'q-' + q.id, _dbId: q.id, apartadoDbId: q.apartado_id, subtopic: ap.nombre,
-            subtopicName: ap.nombre, themeId: theme.id, blockId: block.id, question: q.enunciado, options: opts.map(o => o.texto),
-            optionIds: opts.map(o => o.id), correctIndex: opts.findIndex(o => o.es_correcta),
-            explanation: q.explicacion, createdAt: q.creada_en,
-            themeLabel: 'Bloque ' + block.orden + ' · Tema ' + theme.numero + ' · ' + theme.nombre,
-            sourceLabel: sourceById[q.id] || ''
-          };
-        }).filter(q => q.options.length === 4 && q.correctIndex >= 0);
-        summary.textContent = 'Mostrando ' + latestQuestionsPool.length + ' preguntas válidas, de más recientes a más antiguas.';
+        if (ids.length) {
+          const { data, error } = await sb.from('pregunta_fuentes').select('pregunta_id,fuentes_preguntas(titulo,nombre_archivo)').in('pregunta_id', ids);
+          if (error) throw error;
+          (data || []).forEach(s => {
+            const src = Array.isArray(s.fuentes_preguntas) ? s.fuentes_preguntas[0] : s.fuentes_preguntas;
+            if (src) sourceById[s.pregunta_id] = src.titulo || src.nombre_archivo || 'Documento de apuntes';
+          });
+        }
         list.innerHTML = '';
-        latestQuestionsPool.forEach((q, index) => {
+        rows.forEach((q, i) => {
           const card = document.createElement('article');
           card.className = 'rounded-xl border border-slate-200 p-4 sm:p-5 space-y-2';
           const meta = document.createElement('div'); meta.className = 'flex flex-wrap items-center justify-between gap-2 text-xs';
           const topic = document.createElement('span'); topic.className = 'font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2.5 py-1 rounded-md'; topic.textContent = q.themeLabel + ' · ' + q.subtopicName;
           const date = document.createElement('span'); date.className = 'text-slate-500'; date.textContent = q.createdAt ? new Date(q.createdAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : 'Fecha no disponible';
           meta.append(topic, date);
-          const title = document.createElement('p'); title.className = 'text-sm font-semibold text-slate-900 leading-relaxed'; title.textContent = (index + 1) + '. ' + q.question;
+          const title = document.createElement('p'); title.className = 'text-sm font-semibold text-slate-900 leading-relaxed'; title.textContent = (start + i + 1) + '. ' + q.question;
           card.append(meta, title);
-          if (q.sourceLabel) { const source = document.createElement('p'); source.className = 'text-xs text-slate-500'; source.textContent = 'Fuente: ' + q.sourceLabel; card.appendChild(source); }
+          if (sourceById[q._dbId]) { const source = document.createElement('p'); source.className = 'text-xs text-slate-500'; source.textContent = 'Fuente: ' + sourceById[q._dbId]; card.appendChild(source); }
           list.appendChild(card);
         });
-        practiceBtn.disabled = latestQuestionsPool.length === 0;
+        pagination.classList.toggle('hidden', latestQuestionsPool.length <= LATEST_QUESTIONS_PAGE_SIZE);
+        document.getElementById('latest-page-summary').textContent = 'Página ' + latestQuestionsPage + ' de ' + pages + ' · Mostrando ' + (start + 1) + '–' + (start + rows.length) + ' de ' + latestQuestionsPool.length;
+        document.getElementById('latest-page-prev').disabled = latestQuestionsPage <= 1;
+        document.getElementById('latest-page-next').disabled = latestQuestionsPage >= pages;
       } catch (e) {
-        console.error(e); summary.textContent = 'No se pudieron cargar las novedades.';
-        list.innerHTML = '<div class="p-6 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700">Error al consultar las últimas preguntas: ' + String(e.message || e) + '</div>';
+        console.error(e);
+        list.innerHTML = '<div class="p-5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700">No se pudieron cargar las fuentes de esta página: ' + escapeHTML(e.message || e) + '</div>';
       }
     }
 
-    function startLatestQuestionsQuiz() {
+    async function loadLatestQuestionsView() {
+      const list = document.getElementById('latest-questions-list');
+      const summary = document.getElementById('latest-summary');
+      const practiceBtn = document.getElementById('latest-practice-btn');
+      const loadToken = ++latestQuestionsLoadToken;
+      latestQuestionsPage = 1; latestQuestionsPool = [];
+      practiceBtn.disabled = true;
+      document.getElementById('latest-pagination').classList.add('hidden');
+      list.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">Consultando todas las preguntas incorporadas...</div>';
+      try {
+        const { data: apRows, error: apError } = await sb.from('apartados').select('id,codigo,nombre,tema_id');
+        if (apError) throw apError;
+        const apById = Object.fromEntries((apRows || []).map(a => [a.id, a]));
+        const themeById = Object.fromEntries(THEMES.map(t => [t.id, t]));
+        const blockById = Object.fromEntries(BLOCKS.map(b => [b.id, b]));
+        const allRows = [];
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,creada_en,categoria_test')
+            .eq('activa', true).order('creada_en', { ascending: false }).order('id', { ascending: false }).range(from, from + 999);
+          if (error) throw error;
+          allRows.push(...(data || []));
+          if (!data || data.length < 1000) break;
+        }
+        if (loadToken !== latestQuestionsLoadToken) return;
+        const blockFilter = document.getElementById('latest-block').value;
+        const themeFilter = document.getElementById('latest-theme').value;
+        let filtered = allRows.filter(q => {
+          if (['especial_protocolos','especial_relational_definitions'].includes(q.categoria_test)) return false;
+          const ap = apById[q.apartado_id], theme = ap ? themeById[ap.tema_id] : null;
+          return !!theme && (themeFilter === 'all' || String(theme.id) === themeFilter) && (blockFilter === 'all' || String(theme.bloque_id) === blockFilter);
+        });
+        const available = filtered.length;
+        const requested = document.getElementById('latest-count').value;
+        if (requested !== 'all') filtered = filtered.slice(0, Number(requested));
+        latestQuestionsPool = filtered.map(q => {
+          const ap = apById[q.apartado_id], theme = themeById[ap.tema_id], block = blockById[theme.bloque_id];
+          return { id:'q-'+q.id, _dbId:q.id, apartadoDbId:q.apartado_id, subtopic:ap.nombre, subtopicName:ap.nombre,
+            themeId:theme.id, blockId:block.id, question:q.enunciado, options:[], optionIds:[], correctIndex:-1,
+            explanation:q.explicacion, createdAt:q.creada_en,
+            themeLabel:'Bloque '+block.orden+' · Tema '+theme.numero+' · '+theme.nombre };
+        });
+        if (!latestQuestionsPool.length) {
+          summary.textContent = 'No hay preguntas disponibles con estos filtros.';
+          list.innerHTML = '<div class="p-8 text-center text-sm text-slate-500">Todavía no hay preguntas para mostrar con esta selección.</div>';
+          return;
+        }
+        summary.textContent = 'Hay ' + available + ' preguntas disponibles con estos filtros. ' +
+          (requested === 'all' ? 'Mostrando todas.' : 'Se muestran las ' + latestQuestionsPool.length + ' más recientes.');
+        practiceBtn.disabled = false;
+        await renderLatestQuestionsPage();
+      } catch (e) {
+        if (loadToken !== latestQuestionsLoadToken) return;
+        console.error(e); summary.textContent = 'No se pudieron cargar las novedades.';
+        list.innerHTML = '<div class="p-6 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700">Error al consultar las últimas preguntas: ' + escapeHTML(e.message || e) + '</div>';
+      }
+    }
+
+    async function startLatestQuestionsQuiz() {
       if (!latestQuestionsPool.length) return;
-      state.shuffleOptions = document.getElementById('opt-shuffle-opt').checked;
-      state.shuffleQuestions = true;
-      state.useTimer = document.getElementById('opt-timer').checked;
-      ACTIVE_THEME_IDS = [...new Set(latestQuestionsPool.map(q => q.themeId))];
-      TEMA_ID = ACTIVE_THEME_IDS.length === 1 ? ACTIVE_THEME_IDS[0] : null;
-      const selectedThemes = THEMES.filter(t => ACTIVE_THEME_IDS.includes(t.id));
-      const selectedBlocks = [...new Set(selectedThemes.map(t => t.bloque_id))];
-      document.getElementById('header-block-name').textContent = selectedBlocks.length === 1 ? (BLOCKS.find(b => b.id === selectedBlocks[0]) || {}).nombre || 'TAI' : 'Varios bloques';
-      document.getElementById('header-theme-name').textContent = selectedThemes.length === 1 ? 'Tema ' + selectedThemes[0].numero : selectedThemes.length + ' temas';
-      document.getElementById('results-theme-name').textContent = selectedThemes.length === 1 ? 'Tema ' + selectedThemes[0].numero : selectedThemes.length + ' temas';
-      launchQuizSession(shuffleArray(latestQuestionsPool), document.getElementById('latest-mode').value);
+      const button = document.getElementById('latest-practice-btn');
+      button.disabled = true;
+      const label = button.textContent;
+      button.textContent = 'Preparando preguntas y respuestas...';
+      try {
+        state.shuffleOptions = document.getElementById('opt-shuffle-opt').checked;
+        state.shuffleQuestions = true;
+        state.useTimer = document.getElementById('opt-timer').checked;
+        const optionRows = [], ids = latestQuestionsPool.map(q => q._dbId);
+        for (let i = 0; i < ids.length; i += 400) {
+          const batch = ids.slice(i, i + 400);
+          for (let from = 0; ; from += 1000) {
+            const { data, error } = await sb.from('opciones').select('id,pregunta_id,texto,es_correcta,orden')
+              .in('pregunta_id', batch).order('id').range(from, from + 999);
+            if (error) throw error;
+            optionRows.push(...(data || []));
+            if (!data || data.length < 1000) break;
+          }
+        }
+        const byQuestion = {};
+        optionRows.forEach(o => (byQuestion[o.pregunta_id] ||= []).push(o));
+        const pool = latestQuestionsPool.map(q => {
+          const opts = (byQuestion[q._dbId] || []).slice().sort((a,b) => a.orden-b.orden);
+          if (opts.length !== 4 || opts.filter(o => o.es_correcta).length !== 1)
+            throw new Error('La pregunta ' + q._dbId + ' no tiene exactamente cuatro opciones y una respuesta correcta. No se ha iniciado el test.');
+          return { ...q, options:opts.map(o=>o.texto), optionIds:opts.map(o=>o.id), correctIndex:opts.findIndex(o=>o.es_correcta) };
+        });
+        ACTIVE_THEME_IDS = [...new Set(pool.map(q => q.themeId))];
+        TEMA_ID = ACTIVE_THEME_IDS.length === 1 ? ACTIVE_THEME_IDS[0] : null;
+        const themes = THEMES.filter(t => ACTIVE_THEME_IDS.includes(t.id));
+        const blockIds = [...new Set(themes.map(t => t.bloque_id))];
+        document.getElementById('header-block-name').textContent = blockIds.length === 1 ? (BLOCKS.find(b => b.id === blockIds[0]) || {}).nombre || 'TAI' : 'Varios bloques';
+        document.getElementById('header-theme-name').textContent = themes.length === 1 ? 'Tema ' + themes[0].numero : themes.length + ' temas';
+        document.getElementById('results-theme-name').textContent = themes.length === 1 ? 'Tema ' + themes[0].numero : themes.length + ' temas';
+        launchQuizSession(shuffleArray(pool), document.getElementById('latest-mode').value);
+      } catch (e) {
+        console.error(e);
+        document.getElementById('latest-summary').textContent = 'No se pudo preparar el test: ' + (e.message || e);
+        button.disabled = false;
+      } finally {
+        button.textContent = label;
+        if (!document.getElementById('view-quiz').classList.contains('hidden')) button.disabled = true;
+      }
     }
 
     async function loadSyllabusFromSupabase() {
