@@ -150,7 +150,7 @@
         const blockById = Object.fromEntries(BLOCKS.map(b => [b.id, b]));
         const allRows = [];
         for (let from = 0; ; from += 1000) {
-          const { data, error } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,creada_en,categoria_test')
+          const { data, error } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,creada_en,categoria_test,anulada')
             .eq('activa', true).order('creada_en', { ascending: false }).order('id', { ascending: false }).range(from, from + 999);
           if (error) throw error;
           allRows.push(...(data || []));
@@ -170,7 +170,7 @@
         latestQuestionsPool = filtered.map(q => {
           const ap = apById[q.apartado_id], theme = themeById[ap.tema_id], block = blockById[theme.bloque_id];
           return { id:'q-'+q.id, _dbId:q.id, apartadoDbId:q.apartado_id, subtopic:ap.nombre, subtopicName:ap.nombre,
-            themeId:theme.id, blockId:block.id, question:q.enunciado, options:[], optionIds:[], correctIndex:-1,
+            themeId:theme.id, blockId:block.id, question:q.enunciado, options:[], optionIds:[], correctIndex:-1, anulada:!!q.anulada,
             explanation:q.explicacion, createdAt:q.creada_en,
             themeLabel:'Bloque '+block.orden+' · Tema '+theme.numero+' · '+theme.nombre };
         });
@@ -215,8 +215,8 @@
         optionRows.forEach(o => (byQuestion[o.pregunta_id] ||= []).push(o));
         const pool = latestQuestionsPool.map(q => {
           const opts = (byQuestion[q._dbId] || []).slice().sort((a,b) => a.orden-b.orden);
-          if (opts.length !== 4 || opts.filter(o => o.es_correcta).length !== 1)
-            throw new Error('La pregunta ' + q._dbId + ' no tiene exactamente cuatro opciones y una respuesta correcta. No se ha iniciado el test.');
+          if (opts.length !== 4 || (!q.anulada && opts.filter(o => o.es_correcta).length !== 1) || (q.anulada && opts.some(o => o.es_correcta)))
+            throw new Error('La pregunta ' + q._dbId + ' no tiene una estructura válida de opciones. No se ha iniciado el test.');
           return { ...q, options:opts.map(o=>o.texto), optionIds:opts.map(o=>o.id), correctIndex:opts.findIndex(o=>o.es_correcta) };
         });
         ACTIVE_THEME_IDS = [...new Set(pool.map(q => q.themeId))];
@@ -420,7 +420,7 @@
       const apIds = apRows.map(a => a.id);
       let qRows = [];
       if (apIds.length) {
-        const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test')
+        const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test,anulada')
           .in('apartado_id', apIds).eq('activa', true);
         if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
         qRows = (data || []).filter(q => !['especial_protocolos','especial_relational_definitions'].includes(q.categoria_test));
@@ -458,7 +458,8 @@
           optionIds: opts.map(o => o.id),
           correctIndex: opts.findIndex(o => o.es_correcta),
           explanation: q.explicacion,
-          category: q.categoria_test || null
+          category: q.categoria_test || null,
+          anulada: !!q.anulada
         };
       });
     }
@@ -1033,7 +1034,7 @@
       }
 
       const respuestasRows = activeQuestions.map(q => {
-        const answered = q.userAnswer !== null;
+        const answered = q.userAnswer !== null && !q.anulada;
         return {
           intento_id: intento.id,
           pregunta_id: q._dbId,
@@ -1909,6 +1910,7 @@
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
       document.getElementById('view-protocols').classList.add('hidden');
+      document.getElementById('view-exams').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       document.getElementById('btn-documents-nav').classList.add('hidden');
@@ -2079,7 +2081,7 @@
       }
 
       // Question text
-      document.getElementById('q-text').textContent = `${idx + 1}. ${q.question}`;
+      document.getElementById('q-text').textContent = `${idx + 1}. ${q.anulada ? '[ANULADA · NO PUNTÚA] ' : ''}${q.question}`;
 
       // Render Options (A, B, C, D)
       const letters = ['A', 'B', 'C', 'D'];
@@ -2091,7 +2093,7 @@
       q.preparedOptions.forEach((opt, optIdx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.disabled = isStudyAnswered;
+        btn.disabled = isStudyAnswered || !!q.anulada;
         btn.onclick = () => selectOption(optIdx);
 
         let cardClass = 'option-card w-full text-left p-4 rounded-xl border-2 flex items-start gap-3.5 transition ';
@@ -2404,6 +2406,7 @@
       });
 
       state.activeQuestions.forEach(q => {
+        if (q.anulada) return;
         bySubtopic[q.subtopic].total++;
         if (q.userAnswer === null) {
           blank++;
@@ -2419,8 +2422,9 @@
         }
       });
 
-      const total = state.activeQuestions.length;
-      // Official Formula: +1 per correct, -1/3 per wrong, 0 per blank
+      const anuladas = state.activeQuestions.filter(q => q.anulada).length;
+      const total = state.activeQuestions.filter(q => !q.anulada).length;
+      // Official Formula: +1 per correct, -1/3 per wrong, 0 per blank. Officially annulled items do not count.
       const penaltyPoints = wrong / 3;
       const rawNetScore = correct - penaltyPoints;
       const netScoreClamped = Math.max(0, rawNetScore);
@@ -2440,6 +2444,7 @@
         accuracy,
         failedQuestions,
         blankQuestions,
+        anuladas,
         bySubtopic
       };
 
