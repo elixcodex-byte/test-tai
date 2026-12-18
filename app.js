@@ -361,11 +361,14 @@
 
 
     function classifyLinuxFamily(q) {
-      const text = [q.question, q.explanation, ...(q.options || [])].join(' ').toLowerCase();
-      if (/cups|ipp|\blpadmin\b|\blpstat\b|\blpq\b|\blpr\b|\blp\b|\bcancel\b|impresor|impresión/.test(text)) return 'printing';
-      if (/x11|x-windows|wayland|gtk|\bqt\b|gnome|kde|mutter|kwin|xfce|servidor gráfico|entorno gráfico/.test(text)) return 'graphics';
-      if (/iproute2|net-tools|\bifconfig\b|\bnetstat\b|\bss\b|\bip addr\b|\bip link\b|\bip route\b|\bip neigh\b|\bping\b|\btraceroute\b|\bnslookup\b|\bdig\b|\bhost\b|\bdns\b|\b\/etc\/services\b|puerto|interfaz de red|tabla de rutas|vecinos/.test(text)) return 'network';
-      if (/\b(ls|cd|pwd|mkdir|rmdir|touch|cp|mv|rm|chmod|chown|chgrp|grep|find|locate|which|whereis|cat|less|more|head|tail|sort|uniq|cut|awk|sed|tar|gzip|gunzip|zip|unzip|ps|top|htop|kill|killall|jobs|fg|bg|nohup|nice|renice|df|du|mount|umount|ln|stat|file|lsof)\b/.test(text)) return 'commands';
+      // Clasificar solo por el enunciado y la explicación: las opciones distractoras
+      // no deben cambiar la familia a la que pertenece una pregunta.
+      const text = [q.question || '', q.explanation || ''].join(' ').toLowerCase();
+
+      if (/\b(cups|ipp|lpadmin|lpstat|lpq|lprm|lpr|lp|cancel)\b|impresor|impresión|spool|cola de impresión|puerto (tcp )?631/.test(text)) return 'printing';
+      if (/x11|x-windows|x\.org|wayland|\bgtk\b|\bqt\b|gnome|kde|mutter|kwin|xfce|cinnamon|muffin|xfwm|openbox|toolkit|gestor(es)? de ventanas|entorno(s)? de escritorio|servidor gráfico|\bdisplay\b/.test(text)) return 'graphics';
+      if (/iproute2|net-tools|\bifconfig\b|\bnetstat\b|\bss\b|\bip addr\b|\bip link\b|\bip route\b|\bip neigh\b|\bping\b|\btraceroute\b|\bnslookup\b|\bdig\b|\bhost\b|\bdns\b|\/etc\/services|puerto|interfaz de red|tabla de rutas|vecinos|socket|\bicmp\b|\btcp\b|\budp\b|\barp\b/.test(text)) return 'network';
+      if (/\b(ls|cd|pwd|mkdir|rmdir|touch|cp|mv|rm|chmod|chown|chgrp|grep|find|locate|which|whereis|cat|less|more|head|tail|sort|uniq|cut|awk|sed|tar|gzip|gunzip|zip|unzip|ps|top|htop|kill|killall|jobs|fg|bg|nohup|nice|renice|df|du|mount|umount|ln|stat|file|lsof|mkfifo|mknod|type|apt|dpkg|rpm|dnf|yum|zypper|yast|pacman|emerge|flatpak|snap|export|alias|history|echo|env|printenv|umask|tee)\b|shell|bash|dash|zsh|ksh|variables? de entorno|\bpath\b|redirecci[oó]n|tuber[ií]a|\bstdin\b|\bstdout\b|\bstderr\b|señal|proceso|\bpid\b|\bppid\b|\buid\b|\beuid\b|primer plano|segundo plano|prioridad|fork\(/.test(text)) return 'commands';
       return 'concepts';
     }
 
