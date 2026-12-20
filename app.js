@@ -13,38 +13,9 @@
     let QUESTION_BANK = [];
     let TEMA_ID = null;
     let THEME_LOAD_TOKEN = 0;
-    const ADMIN_ACCESS_STORAGE_KEY = 'tai_admin_session_v2';
-    // Elimina la versión anterior, que guardaba la contraseña administrativa sin cifrar.
+    // Limpia las antiguas credenciales locales de la biblioteca documental retirada.
     localStorage.removeItem('tai_admin_access_v1');
-    function restoreAdminAccess() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(ADMIN_ACCESS_STORAGE_KEY) || 'null');
-        if (saved && saved.token && saved.expiresAt > Date.now()) return saved.token;
-        localStorage.removeItem(ADMIN_ACCESS_STORAGE_KEY);
-      } catch (_) {
-        localStorage.removeItem(ADMIN_ACCESS_STORAGE_KEY);
-      }
-      return '';
-    }
-    function rememberAdminAccess(token, expiresAt) {
-      localStorage.setItem(ADMIN_ACCESS_STORAGE_KEY, JSON.stringify({
-        token,
-        expiresAt: Number(expiresAt)
-      }));
-    }
-    function forgetAdminAccess() {
-      DOCUMENT_ADMIN_TOKEN = '';
-      localStorage.removeItem(ADMIN_ACCESS_STORAGE_KEY);
-      const locked = document.getElementById('docs-admin-locked');
-      const panel = document.getElementById('docs-admin-panel');
-      const reviewLocked = document.getElementById('review-admin-locked');
-      const reviewPanel = document.getElementById('review-admin-panel');
-      if (locked) locked.classList.remove('hidden');
-      if (panel) panel.classList.add('hidden');
-      if (reviewLocked) reviewLocked.classList.remove('hidden');
-      if (reviewPanel) reviewPanel.classList.add('hidden');
-    }
-    let DOCUMENT_ADMIN_TOKEN = restoreAdminAccess();
+    localStorage.removeItem('tai_admin_session_v2');
     let ACTIVE_THEME_IDS = [];
 
     let latestQuestionsPool = [];
@@ -54,12 +25,11 @@
 
     function openLatestQuestionsView() {
       closeMobileMenu();
-      ['view-setup','view-quiz','view-results','view-errors','view-documents','view-agenda','view-exams'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['view-setup','view-quiz','view-results','view-errors','view-agenda','view-exams'].forEach(id => document.getElementById(id).classList.add('hidden'));
       document.getElementById('view-latest').classList.remove('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
-      document.getElementById('btn-documents-nav').classList.add('hidden');
       document.getElementById('btn-commands-nav').classList.remove('hidden');
       const blockSelect = document.getElementById('latest-block');
       if (blockSelect.options.length === 1) BLOCKS.forEach(b => {
@@ -616,395 +586,6 @@
     }
 
     /**
-     * BIBLIOTECA DOCUMENTAL: la clave de administración vive solo en memoria.
-     */
-    function openDocumentsView() {
-      document.getElementById('view-exams').classList.add('hidden');
-      if (!document.getElementById('view-quiz').classList.contains('hidden')) return;
-      document.getElementById('view-setup').classList.add('hidden');
-      document.getElementById('view-results').classList.add('hidden');
-      document.getElementById('view-errors').classList.add('hidden');
-      document.getElementById('view-latest').classList.add('hidden');
-      document.getElementById('view-agenda').classList.add('hidden');
-      document.getElementById('view-documents').classList.remove('hidden');
-      document.getElementById('view-commands').classList.add('hidden');
-      document.getElementById('view-relational-study').classList.add('hidden');
-      document.getElementById('btn-home-nav').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (DOCUMENT_ADMIN_TOKEN) {
-        document.getElementById('docs-admin-locked').classList.add('hidden');
-        document.getElementById('docs-admin-panel').classList.remove('hidden');
-        loadDocumentsList();
-      }
-    }
-
-    async function callDocumentService(payload) {
-      const response = await fetch(SUPABASE_URL + '/functions/v1/tai-documents', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_KEY,
-          'x-tai-admin-token': DOCUMENT_ADMIN_TOKEN
-        },
-        body: JSON.stringify(payload)
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        if (response.status === 401) forgetAdminAccess();
-        throw new Error(result.error || 'Error del servicio documental (' + response.status + ').');
-      }
-      return result;
-    }
-
-    async function requestDocumentAdminSession(password) {
-      const response = await fetch(SUPABASE_URL + '/functions/v1/tai-documents', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': SUPABASE_KEY,
-          'Authorization': 'Bearer ' + SUPABASE_KEY
-        },
-        body: JSON.stringify({ action: 'login', password })
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.sessionToken || !result.expiresAt) {
-        throw new Error(result.error || 'No se pudo iniciar la sesión administrativa.');
-      }
-      return result;
-    }
-
-    async function connectDocumentsAdmin() {
-      const input = document.getElementById('docs-admin-token');
-      const message = document.getElementById('docs-admin-message');
-      const password = input.value.trim();
-      if (!password) {
-        message.textContent = 'Introduce la clave de administración.';
-        return;
-      }
-      message.textContent = 'Comprobando acceso...';
-      try {
-        const session = await requestDocumentAdminSession(password);
-        DOCUMENT_ADMIN_TOKEN = session.sessionToken;
-        await callDocumentService({ action: 'list' });
-        rememberAdminAccess(session.sessionToken, Date.parse(session.expiresAt));
-        document.getElementById('docs-admin-locked').classList.add('hidden');
-        document.getElementById('docs-admin-panel').classList.remove('hidden');
-        input.value = '';
-        populateDocumentThemes();
-        await loadDocumentSections();
-        await loadDocumentsList();
-      } catch (error) {
-        DOCUMENT_ADMIN_TOKEN = '';
-        forgetAdminAccess();
-        message.textContent = error.message;
-        input.value = '';
-      }
-    }
-
-    function populateDocumentThemes() {
-      const select = document.getElementById('docs-theme-select');
-      const orderedThemes = [...THEMES].sort((a, b) => {
-        const blockA = BLOCKS.find(x => x.id === a.bloque_id);
-        const blockB = BLOCKS.find(x => x.id === b.bloque_id);
-        return (blockA?.orden || 0) - (blockB?.orden || 0) || a.numero - b.numero;
-      });
-      select.replaceChildren(...orderedThemes.map(theme => {
-        const block = BLOCKS.find(x => x.id === theme.bloque_id);
-        const label = 'Bloque ' + (block?.orden || '') + ' · Tema ' + theme.numero + ' · ' + theme.nombre;
-        return createCompactThemeOption(theme.id, label);
-      }));
-    }
-
-    async function loadDocumentSections() {
-      const themeId = Number(document.getElementById('docs-theme-select').value);
-      const select = document.getElementById('docs-section-select');
-      select.innerHTML = '<option value="">Documento de todo el tema</option>';
-      if (!themeId) return;
-      const { data, error } = await sb.from('apartados').select('id,codigo,nombre').eq('tema_id', themeId).order('orden');
-      if (error) throw error;
-      (data || []).forEach(section => {
-        const option = document.createElement('option');
-        option.value = section.id;
-        option.textContent = section.codigo + ' · ' + section.nombre;
-        select.appendChild(option);
-      });
-    }
-
-    function showDocumentUploadStatus(message, isError = false) {
-      const box = document.getElementById('docs-upload-status');
-      box.textContent = message;
-      box.className = 'rounded-lg border p-3 text-xs ' + (isError
-        ? 'border-rose-200 bg-rose-50 text-rose-800'
-        : 'border-indigo-200 bg-indigo-50 text-indigo-800');
-      box.classList.remove('hidden');
-    }
-
-    async function uploadStudyPdf() {
-      const fileInput = document.getElementById('docs-file-input');
-      const file = fileInput.files && fileInput.files[0];
-      const themeId = Number(document.getElementById('docs-theme-select').value);
-      const sectionValue = document.getElementById('docs-section-select').value;
-      const subtopicId = sectionValue ? Number(sectionValue) : null;
-      const titleInput = document.getElementById('docs-title-input');
-      const title = titleInput.value.trim() || (file ? file.name.replace(/\.pdf$/i, '') : 'Apuntes');
-      const button = document.getElementById('docs-upload-button');
-
-      if (!DOCUMENT_ADMIN_TOKEN) return showDocumentUploadStatus('Conecta primero la administración documental.', true);
-      if (!file) return showDocumentUploadStatus('Selecciona un archivo PDF.', true);
-      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) return showDocumentUploadStatus('El archivo seleccionado no parece ser un PDF.', true);
-      if (file.size > 100 * 1024 * 1024) return showDocumentUploadStatus('El PDF supera el límite de 100 MB.', true);
-      if (!themeId) return showDocumentUploadStatus('Selecciona un tema.', true);
-
-      button.disabled = true;
-      button.textContent = 'Preparando subida...';
-      try {
-        const upload = await callDocumentService({
-          action: 'create-upload',
-          themeId,
-          subtopicId,
-          fileName: file.name
-        });
-        showDocumentUploadStatus('Subiendo el PDF original a la biblioteca privada...');
-        const { error: uploadError } = await sb.storage.from('temario-pdfs')
-          .uploadToSignedUrl(upload.path, upload.token, file, { contentType: 'application/pdf', upsert: false });
-        if (uploadError) throw uploadError;
-
-        button.textContent = 'Extrayendo texto...';
-        showDocumentUploadStatus('PDF guardado. Extrayendo primero el texto que ya contiene el documento...');
-        const processed = await callDocumentService({
-          action: 'process',
-          path: upload.path,
-          themeId,
-          subtopicId,
-          title,
-          fileName: file.name
-        });
-        let finalResult = processed;
-        let ocrNote = '';
-        const missingPages = processed.pagesWithoutText || [];
-        if (missingPages.length) {
-          try {
-            button.textContent = 'Aplicando OCR...';
-            showDocumentUploadStatus('Hay ' + missingPages.length + ' páginas sin texto útil. Ahora intentaremos leerlas con OCR en este dispositivo. El PDF no se envía a un servicio externo de OCR.');
-            finalResult = await performLocalOcr(new Uint8Array(await file.arrayBuffer()), missingPages, processed.documentId);
-            ocrNote = ' OCR aplicado a ' + finalResult.savedPages + ' páginas.';
-          } catch (ocrError) {
-            console.error('OCR local no completado', ocrError);
-            ocrNote = ' No se pudo completar el OCR automáticamente: ' + (ocrError.message || 'error desconocido') + '. Puedes volver a intentarlo desde la biblioteca.';
-          }
-        }
-        const remaining = finalResult.pagesWithoutText || [];
-        const statusText = finalResult.status === 'extraido'
-          ? 'Documento guardado: texto útil detectado en todas las páginas.' + ocrNote
-          : 'Documento guardado. Texto útil en ' + (finalResult.pagesWithText || processed.pagesWithText) + ' de ' + (finalResult.totalPages || processed.totalPages) + ' páginas.' + ocrNote + (remaining.length ? ' Siguen pendientes las páginas: ' + remaining.join(', ') + '.' : '');
-        showDocumentUploadStatus(statusText);
-        fileInput.value = '';
-        titleInput.value = '';
-        await loadDocumentsList();
-      } catch (error) {
-        console.error('Error al subir el PDF', error);
-        showDocumentUploadStatus(error.message || 'No se pudo procesar el PDF.', true);
-      } finally {
-        button.disabled = false;
-        button.textContent = 'Subir y procesar PDF';
-      }
-    }
-
-    async function loadLocalOcrLibraries() {
-      if (!window.__taiPdfJsPromise) {
-        window.__taiPdfJsPromise = import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs').then(lib => {
-          lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs';
-          return lib;
-        });
-      }
-      if (!window.__taiTesseractPromise) {
-        window.__taiTesseractPromise = import('https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/+esm');
-      }
-      const [pdfjs, tesseract] = await Promise.all([window.__taiPdfJsPromise, window.__taiTesseractPromise]);
-      return { pdfjs, tesseract };
-    }
-
-    async function performLocalOcr(pdfBytes, pageNumbers, documentId) {
-      const { pdfjs, tesseract } = await loadLocalOcrLibraries();
-      const pdf = await pdfjs.getDocument({ data: pdfBytes, useSystemFonts: true, isEvalSupported: false }).promise;
-      let worker;
-      const results = [];
-      const failures = [];
-      try {
-        worker = await tesseract.createWorker('spa', 1, {
-          workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
-          corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0',
-          langPath: 'https://tessdata.projectnaptha.com/4.0.0',
-          logger: message => {
-            if (message.status === 'recognizing text') {
-              showDocumentUploadStatus('OCR en curso: página ' + (message.page || '') + '... ' + Math.round((message.progress || 0) * 100) + '%');
-            }
-          }
-        });
-        await worker.setParameters({ tessedit_pageseg_mode: '6' });
-        for (let index = 0; index < pageNumbers.length; index++) {
-          const pageNumber = Number(pageNumbers[index]);
-          try {
-            showDocumentUploadStatus('OCR local: leyendo página ' + pageNumber + ' (' + (index + 1) + ' de ' + pageNumbers.length + ').');
-            const page = await pdf.getPage(pageNumber);
-            const baseViewport = page.getViewport({ scale: 1 });
-            const scale = Math.min(1.8, 2200 / Math.max(baseViewport.width, baseViewport.height));
-            const viewport = page.getViewport({ scale: Math.max(1.25, scale) });
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.ceil(viewport.width);
-            canvas.height = Math.ceil(viewport.height);
-            const context = canvas.getContext('2d', { alpha: false });
-            if (!context) throw new Error('El navegador no ha podido preparar la página para OCR.');
-            await page.render({ canvasContext: context, viewport }).promise;
-            const recognized = await worker.recognize(canvas);
-            results.push({
-              pageNumber,
-              text: (recognized.data.text || '').trim(),
-              confidence: Number(recognized.data.confidence || 0)
-            });
-            canvas.width = 1;
-            canvas.height = 1;
-            page.cleanup();
-          } catch (pageError) {
-            console.warn('No se pudo aplicar OCR a la página ' + pageNumber, pageError);
-            failures.push(pageNumber);
-          }
-        }
-      } finally {
-        if (worker) await worker.terminate();
-        await pdf.destroy();
-      }
-      if (results.length) {
-        showDocumentUploadStatus('Guardando el texto reconocido por OCR en la biblioteca...');
-        const saved = await callDocumentService({ action: 'save-ocr', documentId, pages: results });
-        return { ...saved, failedPages: failures };
-      }
-      if (failures.length) throw new Error('No se pudo reconocer ninguna página. Revisa la conexión e inténtalo de nuevo.');
-      return { savedPages: 0, pagesWithoutText: pageNumbers, failedPages: failures, status: 'requiere_revision' };
-    }
-
-    async function runOcrForSavedDocument(doc, button) {
-      const pageRows = doc.documentos_paginas || [];
-      const missingPages = pageRows.filter(page => (page.texto || '').replace(/\s/g, '').length < 40).map(page => page.numero_pagina);
-      if (!missingPages.length) return showDocumentUploadStatus('Este documento ya tiene texto útil en todas sus páginas.');
-      if (button) { button.disabled = true; button.textContent = 'Aplicando OCR...'; }
-      try {
-        showDocumentUploadStatus('Preparando OCR local para las páginas ' + missingPages.join(', ') + '...');
-        const signed = await callDocumentService({ action: 'download-url', path: doc.storage_path });
-        const response = await fetch(signed.url);
-        if (!response.ok) throw new Error('No se pudo descargar temporalmente el PDF original.');
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        const result = await performLocalOcr(bytes, missingPages, doc.id);
-        const remaining = result.pagesWithoutText || [];
-        showDocumentUploadStatus('OCR terminado. Texto útil en ' + result.pagesWithText + ' de ' + result.totalPages + ' páginas.' + (remaining.length ? ' Siguen pendientes: ' + remaining.join(', ') + '.' : ' Todas las páginas tienen texto útil.'));
-        await loadDocumentsList();
-      } catch (error) {
-        console.error('Error al aplicar OCR al documento', error);
-        showDocumentUploadStatus(error.message || 'No se pudo aplicar OCR.', true);
-      } finally {
-        if (button) { button.disabled = false; button.textContent = 'Completar con OCR'; }
-      }
-    }
-
-    function toggleMobileMenu() {
-      const nav = document.getElementById('header-status');
-      const toggle = document.getElementById('mobile-menu-toggle');
-      const isOpen = nav.classList.toggle('mobile-nav-open');
-      toggle.setAttribute('aria-expanded', String(isOpen));
-      toggle.setAttribute('aria-label', isOpen ? 'Cerrar menú' : 'Abrir menú');
-      document.getElementById('mobile-menu-icon').innerHTML = isOpen
-        ? '<path d="M6 6l12 12M18 6L6 18"/>'
-        : '<path d="M4 6h16M4 12h16M4 18h16"/>';
-    }
-
-    function closeMobileMenu() {
-      const nav = document.getElementById('header-status');
-      const toggle = document.getElementById('mobile-menu-toggle');
-      if (!nav || !toggle) return;
-      nav.classList.remove('mobile-nav-open');
-      toggle.setAttribute('aria-expanded', 'false');
-      toggle.setAttribute('aria-label', 'Abrir menú');
-      const icon = document.getElementById('mobile-menu-icon');
-      if (icon) icon.innerHTML = '<path d="M4 6h16M4 12h16M4 18h16"/>';
-    }
-
-    async function loadDocumentsList() {
-      const container = document.getElementById('docs-list');
-      if (!DOCUMENT_ADMIN_TOKEN) return;
-      container.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Consultando documentos...</div>';
-      try {
-        const result = await callDocumentService({ action: 'list' });
-        const docs = result.documents || [];
-        container.innerHTML = '';
-        if (!docs.length) {
-          container.innerHTML = '<div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Todavía no hay PDF cargados. Cuando incorporemos los apuntes aparecerán aquí.</div>';
-          return;
-        }
-        docs.forEach(doc => {
-          const block = doc.temas?.bloques?.orden || '';
-          const theme = doc.temas ? 'Bloque ' + block + ' · Tema ' + doc.temas.numero + ' · ' + doc.temas.nombre : 'Tema';
-          const card = document.createElement('div');
-          card.className = 'flex min-w-0 flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 sm:p-4';
-          const info = document.createElement('div');
-          info.className = 'min-w-0';
-          const title = document.createElement('div');
-          title.className = 'font-bold text-sm text-slate-900 break-words';
-          title.textContent = doc.titulo || doc.nombre_archivo;
-          const detail = document.createElement('div');
-          detail.className = 'text-xs text-slate-500 mt-1 leading-relaxed break-words';
-          const pageRows = doc.documentos_paginas || [];
-          const pagesWithText = pageRows.filter(page => (page.texto || '').replace(/\s/g, '').length >= 40).length;
-          const missingPages = pageRows.filter(page => (page.texto || '').replace(/\s/g, '').length < 40).map(page => page.numero_pagina);
-          const statusLabels = { extraido: 'Extracción completa', parcial: 'Extracción parcial', requiere_revision: 'Requiere revisión / OCR', pendiente: 'Pendiente', error: 'Error' };
-          detail.textContent = theme + ' · ' + (doc.total_paginas || '—') + ' páginas · ' + (statusLabels[doc.estado_extraccion] || doc.estado_extraccion) + (pageRows.length ? ' · texto en ' + pagesWithText + '/' + pageRows.length : '');
-          const ocrPages = pageRows.filter(page => page.metodo_extraccion === 'ocr').map(page => page.numero_pagina);
-          const review = document.createElement('div');
-          review.className = 'text-xs mt-1 leading-relaxed break-words ' + (missingPages.length ? 'text-amber-700' : 'text-emerald-700');
-          review.textContent = missingPages.length ? 'Páginas sin texto útil: ' + missingPages.join(', ') + '. Necesitan revisión u OCR.' : 'Todas las páginas tienen texto útil.';
-          if (ocrPages.length) review.textContent += ' OCR aplicado en páginas: ' + ocrPages.join(', ') + '.';
-          const filename = document.createElement('div');
-          filename.className = 'text-xs text-slate-400 mt-1 truncate';
-          filename.textContent = doc.nombre_archivo;
-          info.append(title, detail, review, filename);
-          const download = document.createElement('button');
-          download.type = 'button';
-          download.className = 'w-full sm:w-auto shrink-0 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold';
-          download.textContent = 'Descargar original';
-          download.onclick = () => downloadStudyPdf(doc.storage_path);
-          const actions = document.createElement('div');
-          actions.className = 'w-full sm:w-auto shrink-0 flex flex-col gap-2';
-          if (missingPages.length) {
-            const ocrButton = document.createElement('button');
-            ocrButton.type = 'button';
-            ocrButton.className = 'w-full px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold';
-            ocrButton.textContent = 'Completar con OCR';
-            ocrButton.onclick = () => runOcrForSavedDocument(doc, ocrButton);
-            actions.appendChild(ocrButton);
-          }
-          actions.appendChild(download);
-          card.append(info, actions);
-          container.appendChild(card);
-        });
-      } catch (error) {
-        container.innerHTML = '';
-        const msg = document.createElement('div');
-        msg.className = 'rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700';
-        msg.textContent = error.message || 'No se pudo cargar la biblioteca documental.';
-        container.appendChild(msg);
-      }
-    }
-
-    async function downloadStudyPdf(path) {
-      try {
-        const result = await callDocumentService({ action: 'download-url', path });
-        window.open(result.url, '_blank', 'noopener');
-      } catch (error) {
-        showDocumentUploadStatus(error.message || 'No se pudo generar el enlace de descarga.', true);
-      }
-    }
-
-    /**
      * REGISTRO DE ERRORES EN SUPABASE (compartido entre dispositivos)
      */
     async function saveAttemptToSupabase(activeQuestions, modo, notaSobre10, tiempoSeg, errorReviewMode = null) {
@@ -1312,7 +893,6 @@
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-quiz').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
-      document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-agenda').classList.add('hidden');
       document.getElementById('view-errors').classList.remove('hidden');
@@ -1923,7 +1503,6 @@
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
       document.getElementById('view-errors').classList.add('hidden');
-      document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
@@ -1931,7 +1510,6 @@
       document.getElementById('view-exams').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
-      document.getElementById('btn-documents-nav').classList.add('hidden');
       document.getElementById('btn-commands-nav').classList.add('hidden');
 
       // Mode pill
@@ -2382,7 +1960,6 @@
       document.getElementById('view-quiz').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
       document.getElementById('view-errors').classList.add('hidden');
-      document.getElementById('view-documents').classList.add('hidden');
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
@@ -2396,7 +1973,6 @@
         document.getElementById('header-theme-name').textContent = 'Tema ' + CURRENT_THEME.numero;
         document.getElementById('results-theme-name').textContent = 'Tema ' + CURRENT_THEME.numero;
       }
-      document.getElementById('btn-documents-nav').classList.remove('hidden');
       document.getElementById('btn-commands-nav').classList.remove('hidden');
       refreshErrorsBadge();
       window.scrollTo({ top: 0, behavior: 'smooth' });

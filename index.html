@@ -52,7 +52,7 @@
     .option-card:active:not(:disabled) {
       transform: scale(0.995);
     }
-    #theme-selector, #docs-theme-select {
+    #theme-selector {
       min-width: 0;
       max-width: 100%;
     }
@@ -93,7 +93,6 @@
         </div>
         <button id="btn-home-nav" onclick="closeMobileMenu(); goHomeConfirm()" class="hidden text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Inicio / Configurar</button>
         <button id="btn-exams-nav" onclick="closeMobileMenu(); openExamsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Exámenes</button>
-        <button id="btn-documents-nav" onclick="closeMobileMenu(); openDocumentsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Documentos</button>
         <button id="btn-commands-nav" style="display:none" onclick="closeMobileMenu(); openCommandsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Comandos</button>
         <button id="btn-relational-study-nav" style="display:none" onclick="closeMobileMenu(); openRelationalStudyView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Álgebra y cálculo</button>
         <button id="btn-agenda-nav" onclick="closeMobileMenu(); openAgendaView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Agenda</button>
@@ -599,82 +598,6 @@
         </div>
       </div>
       <p class="text-[11px] text-slate-400">La agenda se guarda en la base de datos y se sincroniza entre los dispositivos que utilizan esta plataforma.</p>
-    </section>
-
-    <!-- ==================== VIEW DOCUMENTS: PRIVATE PDF LIBRARY ==================== -->
-    <section id="view-documents" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
-        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-6">
-          <div>
-            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-100">Biblioteca privada</span>
-            <h1 class="text-2xl font-extrabold text-slate-900 mt-3">Documentos del temario</h1>
-            <p class="text-sm text-slate-600 mt-1 max-w-3xl">Sube los PDF originales. La plataforma los guardará en Supabase Storage y extraerá el texto página por página para poder buscarlo y preparar preguntas contrastadas.</p>
-          </div>
-          <span class="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600">PDF · Máx. 100 MB</span>
-        </div>
-
-        <div id="docs-admin-locked" class="rounded-xl border border-amber-200 bg-amber-50 p-4 sm:p-5 space-y-3">
-          <div class="font-bold text-sm text-amber-900">Acceso de administración</div>
-          <p class="text-xs text-amber-800">Introduce la clave de administración. Si el acceso es correcto, este dispositivo recordará una sesión segura durante 30 días; la clave no se guardará.</p>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input id="docs-admin-token" type="password" autocomplete="off" placeholder="Clave de administración" class="flex-1 rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm text-slate-800">
-            <button type="button" onclick="connectDocumentsAdmin()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">Conectar</button>
-          </div>
-          <p id="docs-admin-message" class="text-xs text-amber-800" role="status">La clave todavía no está configurada.</p>
-        </div>
-
-        <div id="docs-admin-panel" class="hidden space-y-6">
-          <div class="flex justify-end"><button type="button" onclick="forgetAdminAccess()" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">Cerrar sesión</button></div>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="rounded-xl border border-slate-200 p-5 space-y-4">
-              <div>
-                <h2 class="font-bold text-slate-900">Añadir un PDF</h2>
-                <p class="text-xs text-slate-500 mt-1">Selecciona el tema y, si corresponde, el apartado al que pertenece el documento.</p>
-              </div>
-              <label class="block text-xs font-semibold text-slate-600">Tema
-                <select id="docs-theme-select" onchange="loadDocumentSections()" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800"></select>
-              </label>
-              <label class="block text-xs font-semibold text-slate-600">Apartado (opcional)
-                <select id="docs-section-select" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
-                  <option value="">Documento de todo el tema</option>
-                </select>
-              </label>
-              <label class="block text-xs font-semibold text-slate-600">Nombre para identificar el documento
-                <input id="docs-title-input" type="text" maxlength="200" placeholder="Ej. Apuntes oficiales Tema 7" class="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800">
-              </label>
-              <label class="block text-xs font-semibold text-slate-600">Archivo PDF
-                <input id="docs-file-input" type="file" accept="application/pdf,.pdf" class="mt-1.5 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-xs file:font-bold file:text-indigo-700 hover:file:bg-indigo-100">
-              </label>
-              <button id="docs-upload-button" type="button" onclick="uploadStudyPdf()" class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-3 text-sm font-bold text-white">Subir y procesar PDF</button>
-              <div id="docs-upload-status" class="hidden rounded-lg p-3 text-xs" role="status"></div>
-            </div>
-
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-5 space-y-3">
-              <h2 class="font-bold text-slate-900">¿Qué hace la plataforma?</h2>
-              <ol class="space-y-2 text-xs text-slate-600 list-decimal pl-5">
-                <li>Guarda el PDF original en un bucket privado de Supabase.</li>
-                <li>Extrae el texto conservando el número de cada página.</li>
-                <li>Si alguna página no contiene texto útil, intenta leerla con OCR en este dispositivo y guarda el resultado por página.</li>
-                <li>Registra el documento como fuente de apuntes para poder vincular preguntas con su procedencia.</li>
-                <li>Permite consultar y descargar el original desde esta biblioteca.</li>
-              </ol>
-              <div class="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs text-blue-900">
-                <strong>Importante:</strong> el OCR se ejecuta en este dispositivo sobre las páginas pendientes; el PDF no se envía a un proveedor externo de OCR. Los diagramas, tablas complejas o páginas borrosas pueden seguir necesitando revisión visual.
-              </div>
-            </div>
-          </div>
-
-          <div class="border-t border-slate-100 pt-5">
-            <div class="flex items-center justify-between gap-3 mb-3">
-              <h2 class="font-bold text-slate-900">Documentos guardados</h2>
-              <button type="button" onclick="loadDocumentsList()" class="text-xs font-semibold text-indigo-700 hover:text-indigo-900">Actualizar lista</button>
-            </div>
-            <div id="docs-list" class="space-y-2">
-              <div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Cargando documentos...</div>
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- ==================== VIEW 2: ACTIVE QUIZ ==================== -->
