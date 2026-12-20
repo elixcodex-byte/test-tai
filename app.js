@@ -563,8 +563,6 @@
         }
         const selectedThemes = THEMES.filter(t => ids.includes(t.id));
         const blockIds = [...new Set(selectedThemes.map(t => t.bloque_id))];
-      const supuestoIds = [...new Set(activeQuestions.map(q => q.supuestoId).filter(Boolean))];
-      const activeSupuestoId = supuestoIds.length === 1 ? Number(supuestoIds[0]) : null;
         const blockNames = blockIds.map(id => BLOCKS.find(b => b.id === id)?.nombre || '').filter(Boolean);
         document.getElementById('selected-theme-title').textContent = '¡Bienvenida a tu espacio de estudio!';
         document.getElementById('header-block-name').textContent = blockNames.length === 1 ? blockNames[0] : 'Varios bloques';
@@ -594,6 +592,8 @@
       const themeIds = ACTIVE_THEME_IDS.length ? ACTIVE_THEME_IDS : (TEMA_ID ? [TEMA_ID] : []);
       const selectedThemes = THEMES.filter(t => themeIds.includes(t.id));
       const blockIds = [...new Set(selectedThemes.map(t => t.bloque_id))];
+      const supuestoIds = [...new Set(activeQuestions.map(q => q.supuestoId).filter(Boolean))];
+      const activeSupuestoId = supuestoIds.length === 1 ? Number(supuestoIds[0]) : null;
       const { data: intento, error: intentoErr } = await sb
         .from('intentos')
         .insert({
