@@ -300,7 +300,7 @@
         document.getElementById('include-official-questions').checked = false;
         updateAvailableCount();
         await refreshErrorsBadge().catch(e => console.warn('No se pudo actualizar el contador de errores', e));
-        document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
+        document.getElementById('total-bank-count').textContent = QUESTION_BANK.filter(q => !q.isOfficial).length;
         document.getElementById('total-subtopics-count').textContent = SUBTOPICS.length;
         updateSpecialLinuxPanel();
         alertBox.classList.add('hidden');
