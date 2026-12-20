@@ -6,7 +6,7 @@ let OFFICIAL_EXAM_YEAR = 2025;
 
 async function openExamsView() {
   closeMobileMenu();
-  ['view-setup','view-quiz','view-results','view-errors','view-latest','view-agenda','view-commands','view-relational-study','view-protocols'].forEach(id => { const el=document.getElementById(id); if(el) el.classList.add('hidden'); });
+  ['view-setup','view-quiz','view-results','view-errors','view-latest','view-agenda','view-commands','view-relational-study','view-protocols','view-supuestos'].forEach(id => { const el=document.getElementById(id); if(el) el.classList.add('hidden'); });
   document.getElementById('view-exams').classList.remove('hidden');
   document.getElementById('btn-home-nav').classList.remove('hidden');
   document.getElementById('btn-commands-nav').classList.add('hidden');
