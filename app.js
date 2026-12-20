@@ -426,7 +426,7 @@
         const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test,anulada')
           .in('apartado_id', apIds).eq('activa', true);
         if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
-        qRows = (data || []).filter(q => !['especial_protocolos','especial_relational_definitions'].includes(q.categoria_test));
+        qRows = (data || []).filter(q => q.categoria_test !== 'especial_protocolos');
       }
 
       const qIds = qRows.map(q => q.id);
