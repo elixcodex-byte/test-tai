@@ -1,4 +1,4 @@
-/* Exámenes oficiales TAI 2024 y 2025: usa el motor común de tests e historial. */
+/* Exámenes oficiales TAI 2023, 2024 y 2025: usa el motor común de tests e historial. */
 let OFFICIAL_EXAM_SECTIONS = [];
 let OFFICIAL_EXAM_FILTERS_READY = false;
 let OFFICIAL_EXAM_EVENTS_READY = false;
@@ -44,17 +44,34 @@ async function loadOfficialExamFilters() {
         document.getElementById('official-filter-theme').value='';
         document.getElementById('official-filter-section').value='';
         OFFICIAL_EXAM_FILTERS_READY=false;
+        updateOfficialExamModelControls();
         await loadOfficialExamFilters();
       });
       OFFICIAL_EXAM_EVENTS_READY=true;
     }
     OFFICIAL_EXAM_FILTERS_READY=true;
+    updateOfficialExamModelControls();
     updateOfficialThemeOptions();
     updateOfficialSectionOptions();
     summary.textContent='Filtros disponibles para los 4 bloques y sus temas y apartados.';
   } catch(error) {
     summary.textContent='No se pudieron cargar los filtros: '+(error.message||error);
   }
+}
+function updateOfficialExamModelControls() {
+  const year=Number(document.getElementById('official-filter-year')?.value)||2025;
+  const model=document.getElementById('official-filter-model');
+  if(!model) return;
+  if(year===2023) {
+    model.innerHTML='<option value="L">Modelo único (TAI-L)</option>';
+    model.value='L';
+  } else {
+    model.innerHTML='<option value="ALL">A y B</option><option value="A">Solo A</option><option value="B">Solo B</option>';
+    if(!['ALL','A','B'].includes(model.value)) model.value='ALL';
+  }
+  ['a','b','all'].forEach(k=>{const el=document.getElementById('official-card-'+k);if(el)el.classList.toggle('hidden',year===2023);});
+  const l=document.getElementById('official-card-l');
+  if(l) l.classList.toggle('hidden',year!==2023);
 }
 function updateOfficialThemeOptions() {
   const blockId=Number(document.getElementById('official-filter-block').value)||null;
@@ -91,6 +108,7 @@ function updateOfficialFilterSummary() {
 async function resetOfficialExamFilters() {
   document.getElementById('official-filter-year').value='2025';
   OFFICIAL_EXAM_YEAR=2025;
+  updateOfficialExamModelControls();
   document.getElementById('official-filter-block').value='';
   document.getElementById('official-filter-theme').value='';
   document.getElementById('official-filter-section').value='';
@@ -113,7 +131,7 @@ async function startOfficialExam(model, filters = null) {
   try {
     const year=Number(document.getElementById('official-filter-year').value)||2025;
     OFFICIAL_EXAM_YEAR=year;
-    const codes=model==='ALL'?['TAI-'+year+'-A','TAI-'+year+'-B']:['TAI-'+year+'-'+model];
+    const codes=year===2023?['TAI-2023-L']:(model==='ALL'?['TAI-'+year+'-A','TAI-'+year+'-B']:['TAI-'+year+'-'+model]);
     const {data:exams,error:ee}=await sb.from('examenes').select('id,codigo,titulo,modelo').in('codigo',codes); if(ee)throw ee;
     if(!exams||exams.length!==codes.length)throw new Error('No se han encontrado todos los modelos seleccionados.');
     const {data:occ,error:oe}=await sb.from('examen_preguntas').select('examen_id,pregunta_id,numero,es_reserva,anulada,respuesta_oficial').in('examen_id',exams.map(e=>e.id)); if(oe)throw oe;
