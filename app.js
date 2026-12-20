@@ -602,7 +602,7 @@
         state.selectedTopics = new Set(SUBTOPICS.map(s => s.id));
         renderSubtopicCheckboxes();
         setSelectionMode('full');
-        document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
+        document.getElementById('total-bank-count').textContent = QUESTION_BANK.filter(q => !q.isOfficial).length;
         document.getElementById('total-subtopics-count').textContent = SUBTOPICS.length;
         updateAvailableCount();
         await refreshErrorsBadge();
