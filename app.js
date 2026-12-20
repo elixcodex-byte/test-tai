@@ -25,7 +25,7 @@
 
     function openLatestQuestionsView() {
       closeMobileMenu();
-      ['view-setup','view-quiz','view-results','view-errors','view-agenda','view-exams'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['view-setup','view-quiz','view-results','view-errors','view-agenda','view-exams','view-supuestos'].forEach(id => document.getElementById(id).classList.add('hidden'));
       document.getElementById('view-latest').classList.remove('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
@@ -130,7 +130,7 @@
         const blockFilter = document.getElementById('latest-block').value;
         const themeFilter = document.getElementById('latest-theme').value;
         let filtered = allRows.filter(q => {
-          if (['especial_protocolos','especial_relational_definitions'].includes(q.categoria_test)) return false;
+          if (['especial_protocolos','especial_relational_definitions','especial_supuesto'].includes(q.categoria_test)) return false;
           const ap = apById[q.apartado_id], theme = ap ? themeById[ap.tema_id] : null;
           return !!theme && (themeFilter === 'all' || String(theme.id) === themeFilter) && (blockFilter === 'all' || String(theme.bloque_id) === blockFilter);
         });
@@ -398,7 +398,7 @@
         const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test,anulada,codigo_examen')
           .in('apartado_id', apIds).eq('activa', true);
         if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
-        qRows = (data || []).filter(q => q.categoria_test !== 'especial_protocolos');
+        qRows = (data || []).filter(q => !['especial_protocolos','especial_supuesto'].includes(q.categoria_test));
       }
 
       const qIds = qRows.map(q => q.id);
@@ -563,6 +563,8 @@
         }
         const selectedThemes = THEMES.filter(t => ids.includes(t.id));
         const blockIds = [...new Set(selectedThemes.map(t => t.bloque_id))];
+      const supuestoIds = [...new Set(activeQuestions.map(q => q.supuestoId).filter(Boolean))];
+      const activeSupuestoId = supuestoIds.length === 1 ? Number(supuestoIds[0]) : null;
         const blockNames = blockIds.map(id => BLOCKS.find(b => b.id === id)?.nombre || '').filter(Boolean);
         document.getElementById('selected-theme-title').textContent = '¡Bienvenida a tu espacio de estudio!';
         document.getElementById('header-block-name').textContent = blockNames.length === 1 ? blockNames[0] : 'Varios bloques';
@@ -595,7 +597,8 @@
       const { data: intento, error: intentoErr } = await sb
         .from('intentos')
         .insert({
-          modo: errorReviewMode ? (errorReviewMode === 'study' ? 'errores_estudio' : 'errores_examen') : modo,
+          modo: activeSupuestoId ? ('supuesto_' + modo) : (errorReviewMode ? (errorReviewMode === 'study' ? 'errores_estudio' : 'errores_examen') : modo),
+          supuesto_id: activeSupuestoId,
           tema_id: themeIds.length === 1 ? themeIds[0] : null,
           bloque_id: blockIds.length === 1 ? blockIds[0] : null,
           nota_sobre_10: notaSobre10,
@@ -645,19 +648,20 @@
       const questions = [];
       for (let from = 0; ; from += 1000) {
         const { data, error } = await sb.from('preguntas')
-          .select('id,apartado_id,enunciado,explicacion').order('id').range(from, from + 999);
+          .select('id,apartado_id,enunciado,explicacion,categoria_test').order('id').range(from, from + 999);
         if (error) throw error;
         questions.push(...(data || []));
         if (!data || data.length < 1000) break;
       }
-      if (!questions.length) { ALL_QUESTIONS_FOR_ERRORS = []; ERROR_SUBTOPICS = []; return []; }
+      const eligibleQuestions = questions.filter(q => q.categoria_test !== 'especial_supuesto');
+      if (!eligibleQuestions.length) { ALL_QUESTIONS_FOR_ERRORS = []; ERROR_SUBTOPICS = []; return []; }
       const { data: apRows, error: apError } = await sb.from('apartados')
         .select('id,codigo,nombre,tema_id');
       if (apError) throw apError;
       const apById = Object.fromEntries((apRows || []).map(a => [a.id, a]));
       const optionRows = [];
-      for (let i = 0; i < questions.length; i += 400) {
-        const ids = questions.slice(i, i + 400).map(q => q.id);
+      for (let i = 0; i < eligibleQuestions.length; i += 400) {
+        const ids = eligibleQuestions.slice(i, i + 400).map(q => q.id);
         for (let from = 0; ; from += 1000) {
           const { data, error } = await sb.from('opciones')
             .select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id', ids)
@@ -670,7 +674,7 @@
       const optsByQuestion = {};
       optionRows.forEach(o => (optsByQuestion[o.pregunta_id] ||= []).push(o));
       const subtopicById = new Map();
-      ALL_QUESTIONS_FOR_ERRORS = questions.map(q => {
+      ALL_QUESTIONS_FOR_ERRORS = eligibleQuestions.map(q => {
         const ap = apById[q.apartado_id];
         const theme = THEMES.find(t => t.id === ap?.tema_id);
         const block = BLOCKS.find(b => b.id === theme?.bloque_id);
@@ -890,6 +894,7 @@
 
     async function openErrorsView() {
       document.getElementById('view-exams').classList.add('hidden');
+      document.getElementById('view-supuestos').classList.add('hidden');
       document.getElementById('view-setup').classList.add('hidden');
       document.getElementById('view-quiz').classList.add('hidden');
       document.getElementById('view-results').classList.add('hidden');
@@ -1484,6 +1489,18 @@
       state.currentIndex = 0;
 
       // Build active question objects with optional option shuffling
+      const caseQuestion = rawQuestions.find(q => q.supuestoId);
+      const contextPanel = document.getElementById('supuesto-context-panel');
+      if (contextPanel) {
+        if (caseQuestion) {
+          document.getElementById('supuesto-context-title').textContent = caseQuestion.supuestoTitle || 'Contexto del supuesto';
+          document.getElementById('supuesto-context-text').textContent = caseQuestion.supuestoContext || '';
+          contextPanel.classList.remove('hidden');
+        } else {
+          contextPanel.classList.add('hidden');
+        }
+      }
+
       state.activeQuestions = rawQuestions.map(q => {
         const indexedOptions = q.options.map((text, idx) => ({
           text,
@@ -1508,6 +1525,7 @@
       document.getElementById('view-relational-study').classList.add('hidden');
       document.getElementById('view-protocols').classList.add('hidden');
       document.getElementById('view-exams').classList.add('hidden');
+      document.getElementById('view-supuestos').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       document.getElementById('btn-commands-nav').classList.add('hidden');
@@ -1965,6 +1983,7 @@
       document.getElementById('view-relational-study').classList.add('hidden');
       document.getElementById('view-protocols').classList.add('hidden');
       document.getElementById('view-agenda').classList.add('hidden');
+      document.getElementById('view-supuestos').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
       document.getElementById('selected-theme-title').textContent = '¡Bienvenida a tu espacio de estudio!';
       if (CURRENT_THEME) {
@@ -2061,9 +2080,12 @@
 
     function renderResultsView() {
       const r = state.lastResults;
+      const backToCasesButton = document.getElementById('btn-results-back-supuestos');
+      if (backToCasesButton) backToCasesButton.classList.toggle('hidden', !state.activeQuestions.some(q => q.supuestoId));
 
       document.getElementById('view-quiz').classList.add('hidden');
       document.getElementById('view-setup').classList.add('hidden');
+      document.getElementById('view-supuestos').classList.add('hidden');
       document.getElementById('view-results').classList.remove('hidden');
       document.getElementById('timer-badge').classList.add('hidden');
       document.getElementById('timer-badge').classList.remove('flex');
@@ -2301,3 +2323,163 @@
         container.appendChild(card);
       });
     }
+
+
+/* ==================== SUPUESTOS PRÁCTICOS ==================== */
+async function openSupuestosView() {
+  closeMobileMenu();
+  const views = ['view-setup','view-quiz','view-results','view-errors','view-latest','view-agenda','view-commands','view-relational-study','view-protocols','view-exams'];
+  views.forEach(id => document.getElementById(id)?.classList.add('hidden'));
+  document.getElementById('view-supuestos').classList.remove('hidden');
+  document.getElementById('btn-home-nav').classList.remove('hidden');
+  const list = document.getElementById('supuestos-list');
+  const status = document.getElementById('supuestos-status');
+  list.innerHTML = '<div class="p-6 text-center text-sm text-slate-500">Cargando supuestos...</div>';
+  status.textContent = '';
+  try {
+    const { data: cases, error: caseError } = await sb.from('supuestos')
+      .select('id,codigo,titulo,anio,modelo,numero_supuesto,contexto')
+      .eq('activo', true).order('anio', { ascending: false }).order('id');
+    if (caseError) throw caseError;
+    if (!cases || !cases.length) {
+      list.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">Todavía no hay supuestos incorporados.</div>';
+      return;
+    }
+    const ids = cases.map(c => c.id);
+    const [{ data: links, error: linkError }, { data: attempts, error: attemptError }] = await Promise.all([
+      sb.from('supuesto_preguntas').select('supuesto_id,numero,es_reserva').in('supuesto_id', ids),
+      sb.from('intentos').select('id,supuesto_id,fecha,nota_sobre_10').in('supuesto_id', ids).order('fecha', { ascending: false })
+    ]);
+    if (linkError) throw linkError;
+    if (attemptError) throw attemptError;
+    const counts = {};
+    (links || []).forEach(x => {
+      counts[x.supuesto_id] ||= { ordinary: 0, reserve: 0 };
+      counts[x.supuesto_id][x.es_reserva ? 'reserve' : 'ordinary']++;
+    });
+    const attemptsByCase = {};
+    (attempts || []).forEach(a => (attemptsByCase[a.supuesto_id] ||= []).push(a));
+    list.innerHTML = cases.map(c => {
+      const count = counts[c.id] || { ordinary: 0, reserve: 0 };
+      const history = attemptsByCase[c.id] || [];
+      const last = history[0];
+      const progress = last
+        ? history.length + ' intento' + (history.length === 1 ? '' : 's') + ' · último resultado ' + Number(last.nota_sobre_10 || 0).toFixed(2).replace('.', ',') + '/10'
+        : 'Sin intentos todavía';
+      return `
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div class="min-w-0">
+              <span class="inline-flex items-center rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-[11px] font-bold text-indigo-700">TAI ${escapeHTML(c.anio)} · Modelo ${escapeHTML(c.modelo)} · Supuesto ${escapeHTML(c.numero_supuesto)}</span>
+              <h2 class="mt-2 text-lg font-extrabold text-slate-900">${escapeHTML(c.titulo)}</h2>
+              <p class="mt-1 text-sm text-slate-500">${count.ordinary} preguntas ordinarias · ${count.reserve} de reserva</p>
+            </div>
+            <div class="sm:text-right shrink-0">
+              <div class="text-xs font-bold text-slate-500">Tu progreso</div>
+              <div class="mt-1 text-sm font-semibold text-slate-700">${escapeHTML(progress)}</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="startSupuesto(${Number(c.id)}, 'study')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Practicar · Estudio</button>
+            <button type="button" onclick="startSupuesto(${Number(c.id)}, 'exam')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Practicar · Examen</button>
+          </div>
+        </article>`;
+    }).join('');
+  } catch (e) {
+    console.error('No se pudieron cargar los supuestos', e);
+    list.innerHTML = '<div class="rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">No se pudieron cargar los supuestos. Comprueba la conexión con Supabase.</div>';
+  }
+}
+
+async function startSupuesto(supuestoId, mode = 'study') {
+  const status = document.getElementById('supuestos-status');
+  status.textContent = 'Cargando el supuesto y sus preguntas...';
+  try {
+    const { data: caseRow, error: caseError } = await sb.from('supuestos')
+      .select('id,codigo,titulo,contexto').eq('id', supuestoId).eq('activo', true).single();
+    if (caseError || !caseRow) throw caseError || new Error('No se ha encontrado el supuesto.');
+    const { data: links, error: linkError } = await sb.from('supuesto_preguntas')
+      .select('pregunta_id,numero,es_reserva,respuesta_oficial,anulada')
+      .eq('supuesto_id', supuestoId).order('es_reserva').order('numero');
+    if (linkError) throw linkError;
+    const includeReserves = !!document.getElementById('supuestos-include-reserves')?.checked;
+    const chosen = (links || []).filter(x => !x.es_reserva || includeReserves);
+    if (!chosen.length) throw new Error('Este supuesto todavía no tiene preguntas disponibles.');
+    const questionIds = chosen.map(x => x.pregunta_id);
+    const [{ data: qRows, error: qError }, { data: apRows, error: apError }] = await Promise.all([
+      sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,anulada').in('id', questionIds),
+      sb.from('apartados').select('id,codigo,nombre,tema_id')
+    ]);
+    if (qError) throw qError;
+    if (apError) throw apError;
+    const qById = Object.fromEntries((qRows || []).map(q => [q.id, q]));
+    const apById = Object.fromEntries((apRows || []).map(a => [a.id, a]));
+    const optionRows = [];
+    for (let i = 0; i < questionIds.length; i += 400) {
+      const batch = questionIds.slice(i, i + 400);
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from('opciones')
+          .select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id', batch)
+          .order('orden').range(from, from + 999);
+        if (error) throw error;
+        optionRows.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+    }
+    const optsById = {};
+    optionRows.forEach(o => (optsById[o.pregunta_id] ||= []).push(o));
+    const sectionIds = [...new Set(chosen.map(x => qById[x.pregunta_id]?.apartado_id).filter(Boolean))];
+    const sectionRows = sectionIds.map(id => apById[id]).filter(Boolean);
+    const themeIds = [...new Set(sectionRows.map(a => a.tema_id))];
+    const sections = sectionRows.map(a => {
+      const theme = THEMES.find(t => t.id === a.tema_id);
+      return { id: 'sup-ap-' + a.id, code: a.codigo, title: 'Tema ' + (theme?.numero || '?') + ' · ' + a.nombre, desc: '', _dbId: a.id };
+    });
+    const sectionByDbId = Object.fromEntries(sections.map(s => [s._dbId, s]));
+    const pool = chosen.map(link => {
+      const q = qById[link.pregunta_id];
+      if (!q) throw new Error('Falta una pregunta vinculada al supuesto.');
+      const section = sectionByDbId[q.apartado_id];
+      if (!section) throw new Error('Una pregunta del supuesto no tiene un apartado temático válido.');
+      const opts = (optsById[q.id] || []).slice().sort((a,b) => a.orden-b.orden);
+      const correctIndex = opts.findIndex(o => o.es_correcta);
+      const officialIndex = String(link.respuesta_oficial).toUpperCase().charCodeAt(0) - 65;
+      if (opts.length !== 4 || opts.filter(o => o.es_correcta).length !== 1 || correctIndex !== officialIndex) {
+        throw new Error('La pregunta ' + (link.es_reserva ? 'de reserva ' : '') + link.numero + ' no supera la validación de sus cuatro opciones y respuesta oficial.');
+      }
+      const theme = THEMES.find(t => t.id === apById[q.apartado_id]?.tema_id);
+      const block = BLOCKS.find(b => b.id === theme?.bloque_id);
+      return {
+        id: 'supuesto-' + q.id, _dbId: q.id, apartadoDbId: q.apartado_id,
+        subtopic: section.id, subtopicName: section.title,
+        themeId: theme?.id || null, blockId: block?.id || null,
+        question: (link.es_reserva ? 'Reserva ' + link.numero + '. ' : '') + q.enunciado,
+        options: opts.map(o => o.texto), optionIds: opts.map(o => o.id),
+        correctIndex, explanation: q.explicacion, anulada: !!(link.anulada || q.anulada),
+        supuestoId: caseRow.id, supuestoTitle: caseRow.titulo, supuestoContext: caseRow.contexto,
+        esReserva: !!link.es_reserva, numeroOficial: link.numero
+      };
+    });
+    SUBTOPICS = sections;
+    ACTIVE_THEME_IDS = themeIds;
+    TEMA_ID = themeIds.length === 1 ? themeIds[0] : null;
+    CURRENT_THEME = TEMA_ID ? THEMES.find(t => t.id === TEMA_ID) : null;
+    state.selectedTopics = new Set(SUBTOPICS.map(s => s.id));
+    const selectedBlocks = [...new Set(themeIds.map(id => THEMES.find(t => t.id === id)?.bloque_id).filter(Boolean))];
+    const blockLabels = selectedBlocks.map(id => BLOCKS.find(b => b.id === id)?.nombre).filter(Boolean);
+    document.getElementById('header-block-name').textContent = blockLabels.length === 1 ? blockLabels[0] : 'Varios bloques';
+    document.getElementById('header-theme-name').textContent = caseRow.titulo;
+    document.getElementById('results-theme-name').textContent = caseRow.titulo;
+    document.getElementById('selected-theme-title').textContent = caseRow.titulo;
+    status.textContent = '';
+    launchQuizSession(pool, mode);
+  } catch (e) {
+    console.error('No se pudo iniciar el supuesto', e);
+    status.textContent = 'No se pudo iniciar el supuesto: ' + e.message;
+  }
+}
+
+function backToSupuestos() {
+  openSupuestosView();
+}
+
