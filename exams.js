@@ -1,4 +1,4 @@
-/* Exámenes oficiales TAI 2024 y 2025: usa el motor común de tests e historial. */
+/* Exámenes oficiales TAI 2023, 2024 y 2025: usa el motor común de tests e historial. */
 let OFFICIAL_EXAM_SECTIONS = [];
 let OFFICIAL_EXAM_FILTERS_READY = false;
 let OFFICIAL_EXAM_EVENTS_READY = false;
