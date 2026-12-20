@@ -1532,7 +1532,11 @@
 
       // Mode pill
       const modePill = document.getElementById('quiz-mode-pill');
-      if (state.mode === 'exam') {
+      const isSupuestoSession = state.activeQuestions.some(q => q.supuestoId);
+      if (isSupuestoSession) {
+        modePill.textContent = state.mode === 'exam' ? 'Supuesto práctico · Modo Examen (-1/3)' : 'Supuesto práctico · Modo Estudio';
+        modePill.className = state.mode === 'exam' ? 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200' : 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200';
+      } else if (state.mode === 'exam') {
         modePill.textContent = 'Modo Examen Oficial (Penalización -1/3)';
         modePill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200';
       } else {
@@ -2091,9 +2095,10 @@
       document.getElementById('timer-badge').classList.remove('flex');
 
       // Mode badge & time
-      document.getElementById('res-mode-badge').textContent = state.mode === 'exam'
-        ? 'Resultados · Modo Simulacro Oficial (Penalización -1/3)'
-        : 'Resultados · Modo Estudio (Corrección Inmediata)';
+      const isSupuestoResult = state.activeQuestions.some(q => q.supuestoId);
+      document.getElementById('res-mode-badge').textContent = isSupuestoResult
+        ? (state.mode === 'exam' ? 'Supuesto práctico · Modo Examen (Penalización -1/3)' : 'Supuesto práctico · Modo Estudio')
+        : (state.mode === 'exam' ? 'Resultados · Modo Simulacro Oficial (Penalización -1/3)' : 'Resultados · Modo Estudio (Corrección Inmediata)');
 
       document.getElementById('res-time-taken').textContent =
         `Tiempo empleado: ${formatTime(state.secondsElapsed)} · Fórmula aplicada: Acierto (+1) | Fallo (-1/3) | Blanco (0)`;
