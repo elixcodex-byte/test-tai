@@ -86,7 +86,7 @@ function openProtocolsView(){
   if(alert){alert.textContent='Selecciona primero el Bloque IV · Tema 7 para abrir esta sección.';alert.className='p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';alert.classList.remove('hidden')}
   return;
  }
- ['view-setup','view-quiz','view-results','view-errors','view-documents','view-latest','view-agenda','view-commands','view-relational-study','view-exams'].forEach(id=>{const n=$(id);if(n)n.classList.add('hidden')});
+ ['view-setup','view-quiz','view-results','view-errors','view-latest','view-agenda','view-commands','view-relational-study','view-exams'].forEach(id=>{const n=$(id);if(n)n.classList.add('hidden')});
  $('view-protocols').classList.remove('hidden');
  $('btn-home-nav')?.classList.remove('hidden');
  renderCategories();renderQuestionCounts();setProtocolMode(mode);
