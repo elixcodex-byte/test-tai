@@ -40,9 +40,7 @@ async function loadOfficialExamFilters() {
       section.addEventListener('change',updateOfficialFilterSummary);
       document.getElementById('official-filter-year').addEventListener('change',async()=>{
         OFFICIAL_EXAM_YEAR=Number(document.getElementById('official-filter-year').value)||2025;
-        document.getElementById('official-filter-year').value='2025';
-  OFFICIAL_EXAM_YEAR=2025;
-  document.getElementById('official-filter-block').value='';
+        document.getElementById('official-filter-block').value='';
         document.getElementById('official-filter-theme').value='';
         document.getElementById('official-filter-section').value='';
         OFFICIAL_EXAM_FILTERS_READY=false;
@@ -91,6 +89,9 @@ function updateOfficialFilterSummary() {
   document.getElementById('official-filter-summary').textContent=bits.length?'Filtro actual: '+bits.join(' · ') :'Sin filtros: se incluirán todas las preguntas oficiales de '+OFFICIAL_EXAM_YEAR+'.';
 }
 function resetOfficialExamFilters() {
+  document.getElementById('official-filter-year').value='2025';
+  OFFICIAL_EXAM_YEAR=2025;
+  OFFICIAL_EXAM_FILTERS_READY=false;
   document.getElementById('official-filter-block').value='';
   document.getElementById('official-filter-theme').value='';
   document.getElementById('official-filter-section').value='';
