@@ -32,7 +32,7 @@ async function loadOfficialExamFilters() {
     block.innerHTML='<option value="">Todos los bloques</option>'+BLOCKS.map(b=>'<option value="'+b.id+'">'+b.nombre+'</option>').join('');
     const theme=document.getElementById('official-filter-theme');
     theme.innerHTML='<option value="">Todos los temas</option>';if(!OFFICIAL_EXAM_EVENTS_READY) {
-      block.addEventListener('change',()=>{theme.value='';updateOfficialThemeOptions();updateOfficialSectionOptions();});document.getElementById('official-filter-year').addEventListener('change',async()=>{
+      block.addEventListener('change',()=>{theme.value='';updateOfficialThemeOptions();});document.getElementById('official-filter-year').addEventListener('change',async()=>{
         OFFICIAL_EXAM_YEAR=Number(document.getElementById('official-filter-year').value)||2025;
         document.getElementById('official-filter-block').value='';
         document.getElementById('official-filter-theme').value='';OFFICIAL_EXAM_FILTERS_READY=false;
@@ -81,42 +81,15 @@ function updateOfficialThemeOptions() {
   };
   select.innerHTML='<option value="">Todos los temas</option>'+rows.map(t=>'<option value="'+t.id+'">Tema '+t.numero+' · '+compactName(t.nombre)+'</option>').join('');
   if(rows.some(t=>String(t.id)===current)) select.value=current;
-}
-function updateOfficialSectionOptions() {
-  const blockId=Number(document.getElementById('official-filter-block').value)||null;
-  const themeId=Number(document.getElementById('official-filter-theme').value)||null;
-  const validThemes=THEMES.filter(t=>(!blockId||t.bloque_id===blockId)&&(!themeId||t.id===themeId));
-  const ids=new Set(validThemes.map(t=>t.id));
-  const rows=OFFICIAL_EXAM_SECTIONS.filter(a=>ids.has(a.tema_id));
-  const select=document.getElementById('official-filter-section');
-  const current=select.value;
-  const themeById = Object.fromEntries(THEMES.map(t=>[t.id,t]));
-  const sectionLabel = a => {
-    if (String(a.codigo || '').startsWith('EX')) {
-      const theme = themeById[a.tema_id];
-      return 'Tema '+(theme?.numero || '')+' · Preguntas oficiales '+OFFICIAL_EXAM_YEAR;
-    }
-    return a.nombre;
-  };
-  select.innerHTML='<option value="">Todos los apartados</option>'+rows.map(a=>'<option value="'+a.id+'">'+sectionLabel(a)+'</option>').join('');
-  if(rows.some(a=>String(a.id)===current)) select.value=current;
   updateOfficialFilterSummary();
 }
 function updateOfficialFilterSummary() {
   const blockId=Number(document.getElementById('official-filter-block').value)||null;
   const themeId=Number(document.getElementById('official-filter-theme').value)||null;
-  const sectionId=Number(document.getElementById('official-filter-section').value)||null;
   const theme=THEMES.find(t=>t.id===themeId);
-  const section=OFFICIAL_EXAM_SECTIONS.find(a=>a.id===sectionId);
   const bits=[];
   if(blockId){const b=BLOCKS.find(x=>x.id===blockId);if(b)bits.push(b.nombre);}
   if(theme)bits.push('Tema '+theme.numero);
-  if(section) {
-    const theme=THEMES.find(t=>t.id===section.tema_id);
-    bits.push(String(section.codigo || '').startsWith('EX')
-      ? 'Tema '+(theme?.numero || '')+' · Preguntas oficiales '+OFFICIAL_EXAM_YEAR
-      : section.nombre);
-  }
   document.getElementById('official-filter-summary').textContent=bits.length?'Filtro actual: '+bits.join(' · ') :'Sin filtros: se incluirán todas las preguntas oficiales de '+OFFICIAL_EXAM_YEAR+'.';
 }
 async function resetOfficialExamFilters() {
