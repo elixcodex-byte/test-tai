@@ -13,7 +13,7 @@ function renderGroups(){
   b.onclick=()=>{selectedGroup=g;renderGroups()};
   root.appendChild(b);
  });
- const counts={'Todas':54,'Álgebra relacional':10,'Cálculo relacional':10,'Normalización':12,'Correspondencias':11,'Notaciones':11};
+ const counts={'Todas':66,'Álgebra relacional':10,'Cálculo relacional':10,'Normalización':24,'Correspondencias':11,'Notaciones':11};
  const count=$('rel-def-count');if(count)count.textContent=counts[selectedGroup]+' preguntas disponibles · '+(selectedGroup==='Todas'?'todas las categorías':selectedGroup);
 }
 function openRelationalDefinitionsTest(){
