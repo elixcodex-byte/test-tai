@@ -93,6 +93,7 @@
         </div>
         <button id="btn-home-nav" onclick="closeMobileMenu(); goHomeConfirm()" class="hidden text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Inicio / Configurar</button>
         <button id="btn-exams-nav" onclick="closeMobileMenu(); openExamsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Exámenes</button>
+        <button id="btn-supuestos-nav" onclick="closeMobileMenu(); openSupuestosView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Supuestos</button>
         <button id="btn-commands-nav" style="display:none" onclick="closeMobileMenu(); openCommandsView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Comandos</button>
         <button id="btn-relational-study-nav" style="display:none" onclick="closeMobileMenu(); openRelationalStudyView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Álgebra y cálculo</button>
         <button id="btn-agenda-nav" onclick="closeMobileMenu(); openAgendaView()" class="text-xs sm:text-sm font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-2.5 rounded-xl transition border border-slate-700 text-left">Agenda</button>
@@ -628,6 +629,13 @@
         </button>
       </div>
 
+      <div id="supuesto-context-panel" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50/70 p-4 sm:p-5">
+        <details>
+          <summary id="supuesto-context-title" class="cursor-pointer font-bold text-sm text-indigo-950">Contexto del supuesto</summary>
+          <div id="supuesto-context-text" class="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700"></div>
+        </details>
+      </div>
+
       <!-- Main Quiz Workspace -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
@@ -847,7 +855,10 @@
         </div>
       </div>
 
-    </section>
+              <div class="flex justify-end px-1 pb-1">
+            <button type="button" id="btn-results-back-supuestos" onclick="backToSupuestos()" class="hidden px-4 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-sm font-bold">Volver a Supuestos</button>
+          </div>
+</section>
 
     <!-- ==================== VIEW 4: FREQUENT ERRORS REVIEW ==================== -->
     <section id="view-errors" class="hidden space-y-6">
@@ -989,6 +1000,27 @@
         </div>
       </div>
     </section>
+    
+    <section id="view-supuestos" class="hidden space-y-6">
+      <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div>
+            <span class="inline-flex rounded-lg bg-indigo-50 border border-indigo-100 px-2.5 py-1 text-[11px] font-bold text-indigo-700">Práctica independiente</span>
+            <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">Supuestos prácticos</h1>
+            <p class="mt-1 text-sm text-slate-600">Casos completos con su contexto, preguntas ordinarias y preguntas de reserva. No se mezclan con los tests del temario.</p>
+          </div>
+          <label class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 shrink-0">
+            <input id="supuestos-include-reserves" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+            Incluir preguntas de reserva
+          </label>
+        </div>
+        <div id="supuestos-status" class="mt-4 text-xs text-slate-500" aria-live="polite"></div>
+      </div>
+      <div id="supuestos-list" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Cargando supuestos...</div>
+      </div>
+    </section>
+
 </main>
 
   <!-- Custom Confirmation Modal (No alert/confirm used) -->
@@ -1030,8 +1062,8 @@
   </footer>
 
   <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
-  <script src="./app.js?v=4"></script>
-<script src="./exams.js?v=5"></script>
+  <script src="./app.js?v=5"></script>
+<script src="./exams.js?v=6"></script>
 
 </div>
 <script src="./agenda.js?v=1"></script>
