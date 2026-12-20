@@ -1,6 +1,8 @@
-/* Exámenes oficiales TAI 2025: usa el motor común de tests e historial. */
+/* Exámenes oficiales TAI 2024 y 2025: usa el motor común de tests e historial. */
 let OFFICIAL_EXAM_SECTIONS = [];
 let OFFICIAL_EXAM_FILTERS_READY = false;
+let OFFICIAL_EXAM_EVENTS_READY = false;
+let OFFICIAL_EXAM_YEAR = 2025;
 
 async function openExamsView() {
   closeMobileMenu();
@@ -11,15 +13,16 @@ async function openExamsView() {
   document.getElementById('btn-commands-nav').classList.add('hidden');
   document.getElementById('btn-relational-study-nav').classList.add('hidden');
   document.getElementById('header-block-name').textContent='Exámenes oficiales';
-  document.getElementById('header-theme-name').textContent='2025';
+  document.getElementById('header-theme-name').textContent='2024 y 2025';
   await loadOfficialExamFilters();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 async function loadOfficialExamFilters() {
   const summary=document.getElementById('official-filter-summary');
+  OFFICIAL_EXAM_YEAR=Number(document.getElementById('official-filter-year')?.value)||OFFICIAL_EXAM_YEAR||2025;
   if (OFFICIAL_EXAM_FILTERS_READY) { updateOfficialSectionOptions(); return; }
   try {
-    const {data:officialQuestions,error:questionsError}=await sb.from('preguntas').select('apartado_id').like('codigo_examen','TAI2025-%');
+    const {data:officialQuestions,error:questionsError}=await sb.from('preguntas').select('apartado_id').like('codigo_examen','TAI'+OFFICIAL_EXAM_YEAR+'-%');
     if(questionsError) throw questionsError;
     const sectionIds=[...new Set((officialQuestions||[]).map(q=>q.apartado_id).filter(Boolean))];
     const {data,error}=await sb.from('apartados').select('id,codigo,nombre,tema_id').in('id',sectionIds).order('orden');
@@ -31,9 +34,22 @@ async function loadOfficialExamFilters() {
     theme.innerHTML='<option value="">Todos los temas</option>';
     const section=document.getElementById('official-filter-section');
     section.innerHTML='<option value="">Todos los apartados</option>';
-    block.addEventListener('change',()=>{theme.value='';updateOfficialThemeOptions();updateOfficialSectionOptions();});
-    theme.addEventListener('change',()=>updateOfficialSectionOptions());
-    section.addEventListener('change',updateOfficialFilterSummary);
+    if(!OFFICIAL_EXAM_EVENTS_READY) {
+      block.addEventListener('change',()=>{theme.value='';updateOfficialThemeOptions();updateOfficialSectionOptions();});
+      theme.addEventListener('change',()=>updateOfficialSectionOptions());
+      section.addEventListener('change',updateOfficialFilterSummary);
+      document.getElementById('official-filter-year').addEventListener('change',async()=>{
+        OFFICIAL_EXAM_YEAR=Number(document.getElementById('official-filter-year').value)||2025;
+        document.getElementById('official-filter-year').value='2025';
+  OFFICIAL_EXAM_YEAR=2025;
+  document.getElementById('official-filter-block').value='';
+        document.getElementById('official-filter-theme').value='';
+        document.getElementById('official-filter-section').value='';
+        OFFICIAL_EXAM_FILTERS_READY=false;
+        await loadOfficialExamFilters();
+      });
+      OFFICIAL_EXAM_EVENTS_READY=true;
+    }
     OFFICIAL_EXAM_FILTERS_READY=true;
     updateOfficialThemeOptions();
     updateOfficialSectionOptions();
@@ -72,7 +88,7 @@ function updateOfficialFilterSummary() {
   if(blockId){const b=BLOCKS.find(x=>x.id===blockId);if(b)bits.push(b.nombre);}
   if(theme)bits.push('Tema '+theme.numero);
   if(section)bits.push(section.nombre);
-  document.getElementById('official-filter-summary').textContent=bits.length?'Filtro actual: '+bits.join(' · '):'Sin filtros: se incluirán todas las preguntas oficiales de 2025.';
+  document.getElementById('official-filter-summary').textContent=bits.length?'Filtro actual: '+bits.join(' · ') :'Sin filtros: se incluirán todas las preguntas oficiales de '+OFFICIAL_EXAM_YEAR+'.';
 }
 function resetOfficialExamFilters() {
   document.getElementById('official-filter-block').value='';
@@ -94,7 +110,9 @@ async function startOfficialExam(model, filters = null) {
   const buttons=[...document.querySelectorAll('#view-exams button[onclick^="startOfficialExam"]')];
   buttons.forEach(b=>b.disabled=true); status.textContent='Cargando el examen y sus opciones...';
   try {
-    const codes=model==='ALL'?['TAI-2025-A','TAI-2025-B']:['TAI-2025-'+model];
+    const year=Number(document.getElementById('official-filter-year').value)||2025;
+    OFFICIAL_EXAM_YEAR=year;
+    const codes=model==='ALL'?['TAI-'+year+'-A','TAI-'+year+'-B']:['TAI-'+year+'-'+model];
     const {data:exams,error:ee}=await sb.from('examenes').select('id,codigo,titulo,modelo').in('codigo',codes); if(ee)throw ee;
     if(!exams||exams.length!==codes.length)throw new Error('No se han encontrado todos los modelos seleccionados.');
     const {data:occ,error:oe}=await sb.from('examen_preguntas').select('examen_id,pregunta_id,numero,es_reserva,anulada,respuesta_oficial').in('examen_id',exams.map(e=>e.id)); if(oe)throw oe;
@@ -114,7 +132,7 @@ async function startOfficialExam(model, filters = null) {
       const q=questionIdsById[item.pregunta_id],ap=q&&aBy[q.apartado_id],theme=ap&&tBy[ap.tema_id];
       return !!q&&!!ap&&(!filters||(!filters.blockId||theme?.bloque_id===filters.blockId)&&(!filters.themeId||ap.tema_id===filters.themeId)&&(!filters.sectionId||ap.id===filters.sectionId));
     });
-    if(!ordered.length)throw new Error('No hay preguntas oficiales de 2025 para los filtros seleccionados.');
+    if(!ordered.length)throw new Error('No hay preguntas oficiales de '+year+' para los filtros seleccionados.');
     const filteredQuestionIds=[...new Set(ordered.map(x=>x.pregunta_id))];
     const {data:options,error:ope}=await sb.from('opciones').select('id,pregunta_id,texto,es_correcta,orden').in('pregunta_id',filteredQuestionIds).order('orden');
     if(ope)throw ope;
@@ -128,7 +146,7 @@ async function startOfficialExam(model, filters = null) {
     const selectedBlock=filters?.blockId?BLOCKS.find(b=>b.id===filters.blockId):null;
     const selectedTheme=filters?.themeId?THEMES.find(t=>t.id===filters.themeId):null;
     document.getElementById('header-block-name').textContent=selectedBlock?selectedBlock.nombre:(ACTIVE_THEME_IDS.length===1?(BLOCKS.find(b=>b.id===CURRENT_THEME?.bloque_id)?.nombre||'Exámenes oficiales'):'Exámenes oficiales');
-    document.getElementById('header-theme-name').textContent=selectedTheme?('Tema '+selectedTheme.numero):(TEMA_ID?'Tema '+CURRENT_THEME.numero:'2025 · Selección');
+    document.getElementById('header-theme-name').textContent=selectedTheme?('Tema '+selectedTheme.numero):(TEMA_ID?'Tema '+CURRENT_THEME.numero :year+' · Selección');
     const pool=ordered.map(item=>{
       const q=qBy[item.pregunta_id],ap=q&&aBy[q.apartado_id]; if(!q||!ap)throw new Error('Falta una pregunta o su apartado.');
       const theme=tBy[ap.tema_id],block=theme&&bBy[theme.bloque_id],opts=(oBy[q.id]||[]).slice().sort((a,b)=>a.orden-b.orden),ann=!!item.anulada||!!q.anulada;
