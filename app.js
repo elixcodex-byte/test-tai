@@ -2387,6 +2387,7 @@ async function openSupuestosView() {
           <div class="flex flex-wrap gap-2">
             <button type="button" onclick="startSupuesto(${Number(c.id)}, 'study')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Practicar · Estudio</button>
             <button type="button" onclick="startSupuesto(${Number(c.id)}, 'exam')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Practicar · Examen</button>
+            <button type="button" onclick="startSupuestoErrors(${Number(c.id)})" class="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Repasar falladas</button>
           </div>
         </article>`;
     }).join('');
@@ -2396,7 +2397,7 @@ async function openSupuestosView() {
   }
 }
 
-async function startSupuesto(supuestoId, mode = 'study') {
+async function startSupuesto(supuestoId, mode = 'study', onlyErrors = false) {
   const status = document.getElementById('supuestos-status');
   status.textContent = 'Cargando el supuesto y sus preguntas...';
   try {
@@ -2408,8 +2409,16 @@ async function startSupuesto(supuestoId, mode = 'study') {
       .eq('supuesto_id', supuestoId).order('es_reserva').order('numero');
     if (linkError) throw linkError;
     const includeReserves = !!document.getElementById('supuestos-include-reserves')?.checked;
-    const chosen = (links || []).filter(x => !x.es_reserva || includeReserves);
-    if (!chosen.length) throw new Error('Este supuesto todavía no tiene preguntas disponibles.');
+    let chosen = (links || []).filter(x => onlyErrors || !x.es_reserva || includeReserves);
+    if (onlyErrors && chosen.length) {
+      const { data: responses, error: responseError } = await sb.from('respuestas').select('pregunta_id,es_correcta,creada_en')
+        .in('pregunta_id', chosen.map(x => x.pregunta_id)).order('creada_en', { ascending: false });
+      if (responseError) throw responseError;
+      const latest = {};
+      (responses || []).forEach(r => { if (!(r.pregunta_id in latest)) latest[r.pregunta_id] = r.es_correcta; });
+      chosen = chosen.filter(x => latest[x.pregunta_id] === false && !x.anulada);
+    }
+    if (!chosen.length) throw new Error(onlyErrors ? 'No tienes preguntas falladas pendientes en este supuesto.' : 'Este supuesto todavía no tiene preguntas disponibles.');
     const questionIds = chosen.map(x => x.pregunta_id);
     const [{ data: qRows, error: qError }, { data: apRows, error: apError }] = await Promise.all([
       sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,anulada').in('id', questionIds),
@@ -2488,3 +2497,5 @@ function backToSupuestos() {
   openSupuestosView();
 }
 
+
+function startSupuestoErrors(supuestoId) { return startSupuesto(supuestoId, 'study', true); }
