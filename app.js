@@ -296,7 +296,9 @@
         await loadQuestionBankFromSupabase(themeId);
         if (loadToken !== THEME_LOAD_TOKEN) return;
         state.selectedTopics = new Set(SUBTOPICS.map(s => s.id));
-        renderSubtopicCheckboxes(); setSelectionMode('full'); updateAvailableCount();
+        renderSubtopicCheckboxes(); setSelectionMode('full');
+        document.getElementById('include-official-questions').checked = false;
+        updateAvailableCount();
         await refreshErrorsBadge().catch(e => console.warn('No se pudo actualizar el contador de errores', e));
         document.getElementById('total-bank-count').textContent = QUESTION_BANK.length;
         document.getElementById('total-subtopics-count').textContent = SUBTOPICS.length;
@@ -416,14 +418,14 @@
         .eq('tema_id', TEMA_ID).order('orden');
       if (apErr) throw new Error('Error cargando apartados: ' + apErr.message);
 
-      SUBTOPICS = apRows.map(a => ({ id: a.codigo, code: a.nombre, title: a.nombre, desc: a.descripcion || '', _dbId: a.id }));
+      SUBTOPICS = apRows.filter(a => !String(a.codigo || '').startsWith('EX')).map(a => ({ id: a.codigo, code: a.nombre, title: a.nombre, desc: a.descripcion || '', _dbId: a.id }));
       const apById = {};
       apRows.forEach(a => { apById[a.id] = a; });
 
       const apIds = apRows.map(a => a.id);
       let qRows = [];
       if (apIds.length) {
-        const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test,anulada')
+        const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test,anulada,codigo_examen')
           .in('apartado_id', apIds).eq('activa', true);
         if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
         qRows = (data || []).filter(q => q.categoria_test !== 'especial_protocolos');
@@ -454,8 +456,9 @@
         return {
           id: 'q-' + q.id,
           _dbId: q.id,
-          subtopic: apById[q.apartado_id].codigo,
+          subtopic: q.codigo_examen ? '__official__' : apById[q.apartado_id].codigo,
           apartadoDbId: q.apartado_id,
+          isOfficial: !!q.codigo_examen,
           question: q.enunciado,
           options: opts.map(o => o.texto),
           optionIds: opts.map(o => o.id),
@@ -576,6 +579,7 @@
         if (loadToken !== THEME_LOAD_TOKEN) return;
         SUBTOPICS = combinedSections;
         QUESTION_BANK = combinedQuestions;
+        document.getElementById('include-official-questions').checked = false;
         ACTIVE_THEME_IDS = ids;
         state.multiSelectionDirty = false;
         TEMA_ID = ids.length === 1 ? ids[0] : null;
@@ -1781,8 +1785,16 @@
       document.getElementById('setup-alert').classList.add('hidden');
     }
 
+    function getSetupQuestionPool() {
+      const includeOfficial = !!document.getElementById('include-official-questions')?.checked;
+      const regular = QUESTION_BANK.filter(q => !q.isOfficial);
+      const selectedRegular = state.selectionMode === 'full' ? regular : regular.filter(q => state.selectedTopics.has(q.subtopic));
+      const official = includeOfficial ? QUESTION_BANK.filter(q => q.isOfficial) : [];
+      return selectedRegular.concat(official);
+    }
+
     function updateAvailableCount() {
-      const available = state.selectionMode === 'full' ? QUESTION_BANK.length : QUESTION_BANK.filter(q => state.selectedTopics.has(q.subtopic)).length;
+      const available = getSetupQuestionPool().length;
       const badge = document.getElementById('available-questions-badge');
       badge.textContent = `${available} pregunta${available === 1 ? '' : 's'}`;
       badge.className = available > 0
@@ -1853,14 +1865,15 @@
         alertBox.classList.remove('hidden');
         return;
       }
-      if (state.selectionMode === 'sections' && state.selectedTopics.size === 0) {
+      if (state.selectionMode === 'sections' && state.selectedTopics.size === 0 && !document.getElementById('include-official-questions')?.checked) {
         const alertBox = document.getElementById('setup-alert');
         alertBox.textContent = 'Selecciona al menos un apartado para comenzar.';
         alertBox.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium';
         alertBox.classList.remove('hidden');
         return;
       }
-      if (QUESTION_BANK.length === 0) {
+      const availablePool = getSetupQuestionPool();
+      if (availablePool.length === 0) {
         const alertBox = document.getElementById('setup-alert');
         alertBox.textContent = 'Este tema todavía no tiene preguntas cargadas. Podrás empezar cuando incorporemos sus apuntes y preguntas.';
         alertBox.className = 'p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium';
@@ -1872,7 +1885,7 @@
       state.shuffleOptions = document.getElementById('opt-shuffle-opt').checked;
       state.useTimer = document.getElementById('opt-timer').checked;
 
-      let pool = state.selectionMode === 'full' ? [...QUESTION_BANK] : QUESTION_BANK.filter(q => state.selectedTopics.has(q.subtopic));
+      let pool = availablePool;
       if (state.shuffleQuestions) {
         pool = shuffleArray(pool);
       }
