@@ -63,10 +63,10 @@ function updateOfficialExamModelControls() {
   const model=document.getElementById('official-filter-model');
   if(!model) return;
   if(year===2019) {
-    model.innerHTML='<option value="LI">Modelo único (LI)</option>';
+    model.innerHTML='<option value="LI">Modelo único</option>';
     model.value='LI';
   } else if(year===2023) {
-    model.innerHTML='<option value="L">Modelo único (TAI-L)</option>';
+    model.innerHTML='<option value="L">Modelo único</option>';
     model.value='L';
   } else {
     model.innerHTML='<option value="ALL">A y B</option><option value="A">Solo A</option><option value="B">Solo B</option>';
