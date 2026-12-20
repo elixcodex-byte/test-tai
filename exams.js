@@ -84,7 +84,11 @@ function updateOfficialThemeOptions() {
   const select=document.getElementById('official-filter-theme');
   const current=select.value;
   const rows=THEMES.filter(t=>!blockId||t.bloque_id===blockId);
-  select.innerHTML='<option value="">Todos los temas</option>'+rows.map(t=>'<option value="'+t.id+'">Tema '+t.numero+' · '+t.nombre+'</option>').join('');
+  const compactName = value => {
+    const first = String(value || '').split(/[.;]/)[0].trim();
+    return first.length > 48 ? first.slice(0, 45).trimEnd() + '…' : first;
+  };
+  select.innerHTML='<option value="">Todos los temas</option>'+rows.map(t=>'<option value="'+t.id+'">Tema '+t.numero+' · '+compactName(t.nombre)+'</option>').join('');
   if(rows.some(t=>String(t.id)===current)) select.value=current;
 }
 function updateOfficialSectionOptions() {
@@ -95,7 +99,15 @@ function updateOfficialSectionOptions() {
   const rows=OFFICIAL_EXAM_SECTIONS.filter(a=>ids.has(a.tema_id));
   const select=document.getElementById('official-filter-section');
   const current=select.value;
-  select.innerHTML='<option value="">Todos los apartados</option>'+rows.map(a=>'<option value="'+a.id+'">'+a.nombre+'</option>').join('');
+  const themeById = Object.fromEntries(THEMES.map(t=>[t.id,t]));
+  const sectionLabel = a => {
+    if (String(a.codigo || '').startsWith('EX')) {
+      const theme = themeById[a.tema_id];
+      return 'Tema '+(theme?.numero || '')+' · Preguntas oficiales '+OFFICIAL_EXAM_YEAR;
+    }
+    return a.nombre;
+  };
+  select.innerHTML='<option value="">Todos los apartados</option>'+rows.map(a=>'<option value="'+a.id+'">'+sectionLabel(a)+'</option>').join('');
   if(rows.some(a=>String(a.id)===current)) select.value=current;
   updateOfficialFilterSummary();
 }
@@ -108,7 +120,12 @@ function updateOfficialFilterSummary() {
   const bits=[];
   if(blockId){const b=BLOCKS.find(x=>x.id===blockId);if(b)bits.push(b.nombre);}
   if(theme)bits.push('Tema '+theme.numero);
-  if(section)bits.push(section.nombre);
+  if(section) {
+    const theme=THEMES.find(t=>t.id===section.tema_id);
+    bits.push(String(section.codigo || '').startsWith('EX')
+      ? 'Tema '+(theme?.numero || '')+' · Preguntas oficiales '+OFFICIAL_EXAM_YEAR
+      : section.nombre);
+  }
   document.getElementById('official-filter-summary').textContent=bits.length?'Filtro actual: '+bits.join(' · ') :'Sin filtros: se incluirán todas las preguntas oficiales de '+OFFICIAL_EXAM_YEAR+'.';
 }
 async function resetOfficialExamFilters() {
