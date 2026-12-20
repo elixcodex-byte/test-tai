@@ -88,15 +88,15 @@ function updateOfficialFilterSummary() {
   if(section)bits.push(section.nombre);
   document.getElementById('official-filter-summary').textContent=bits.length?'Filtro actual: '+bits.join(' · ') :'Sin filtros: se incluirán todas las preguntas oficiales de '+OFFICIAL_EXAM_YEAR+'.';
 }
-function resetOfficialExamFilters() {
+async function resetOfficialExamFilters() {
   document.getElementById('official-filter-year').value='2025';
   OFFICIAL_EXAM_YEAR=2025;
-  OFFICIAL_EXAM_FILTERS_READY=false;
   document.getElementById('official-filter-block').value='';
   document.getElementById('official-filter-theme').value='';
   document.getElementById('official-filter-section').value='';
   document.getElementById('official-filter-model').value='ALL';
-  updateOfficialThemeOptions();updateOfficialSectionOptions();
+  OFFICIAL_EXAM_FILTERS_READY=false;
+  await loadOfficialExamFilters();
 }
 function startFilteredOfficialExam() {
   const filters={
