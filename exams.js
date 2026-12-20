@@ -20,7 +20,7 @@ async function openExamsView() {
 async function loadOfficialExamFilters() {
   const summary=document.getElementById('official-filter-summary');
   OFFICIAL_EXAM_YEAR=Number(document.getElementById('official-filter-year')?.value)||OFFICIAL_EXAM_YEAR||2025;
-  if (OFFICIAL_EXAM_FILTERS_READY) { updateOfficialSectionOptions(); return; }
+  if (OFFICIAL_EXAM_FILTERS_READY) { updateOfficialThemeOptions(); updateOfficialFilterSummary(); return; }
   try {
     const {data:officialQuestions,error:questionsError}=await sb.from('preguntas').select('apartado_id').like('codigo_examen','TAI'+OFFICIAL_EXAM_YEAR+'-%');
     if(questionsError) throw questionsError;
@@ -31,19 +31,11 @@ async function loadOfficialExamFilters() {
     const block=document.getElementById('official-filter-block');
     block.innerHTML='<option value="">Todos los bloques</option>'+BLOCKS.map(b=>'<option value="'+b.id+'">'+b.nombre+'</option>').join('');
     const theme=document.getElementById('official-filter-theme');
-    theme.innerHTML='<option value="">Todos los temas</option>';
-    const section=document.getElementById('official-filter-section');
-    section.innerHTML='<option value="">Todos los apartados</option>';
-    if(!OFFICIAL_EXAM_EVENTS_READY) {
-      block.addEventListener('change',()=>{theme.value='';updateOfficialThemeOptions();updateOfficialSectionOptions();});
-      theme.addEventListener('change',()=>updateOfficialSectionOptions());
-      section.addEventListener('change',updateOfficialFilterSummary);
-      document.getElementById('official-filter-year').addEventListener('change',async()=>{
+    theme.innerHTML='<option value="">Todos los temas</option>';if(!OFFICIAL_EXAM_EVENTS_READY) {
+      block.addEventListener('change',()=>{theme.value='';updateOfficialThemeOptions();updateOfficialSectionOptions();});document.getElementById('official-filter-year').addEventListener('change',async()=>{
         OFFICIAL_EXAM_YEAR=Number(document.getElementById('official-filter-year').value)||2025;
         document.getElementById('official-filter-block').value='';
-        document.getElementById('official-filter-theme').value='';
-        document.getElementById('official-filter-section').value='';
-        OFFICIAL_EXAM_FILTERS_READY=false;
+        document.getElementById('official-filter-theme').value='';OFFICIAL_EXAM_FILTERS_READY=false;
         updateOfficialExamModelControls();
         await loadOfficialExamFilters();
       });
@@ -52,8 +44,7 @@ async function loadOfficialExamFilters() {
     OFFICIAL_EXAM_FILTERS_READY=true;
     updateOfficialExamModelControls();
     updateOfficialThemeOptions();
-    updateOfficialSectionOptions();
-    summary.textContent='Filtros disponibles para los 4 bloques y sus temas y apartados.';
+    summary.textContent='Puedes filtrar por bloque o tema. Las preguntas oficiales se mantienen asignadas a su tema.';
   } catch(error) {
     summary.textContent='No se pudieron cargar los filtros: '+(error.message||error);
   }
@@ -133,9 +124,7 @@ async function resetOfficialExamFilters() {
   OFFICIAL_EXAM_YEAR=2025;
   updateOfficialExamModelControls();
   document.getElementById('official-filter-block').value='';
-  document.getElementById('official-filter-theme').value='';
-  document.getElementById('official-filter-section').value='';
-  document.getElementById('official-filter-model').value='ALL';
+  document.getElementById('official-filter-theme').value='';document.getElementById('official-filter-model').value='ALL';
   OFFICIAL_EXAM_FILTERS_READY=false;
   await loadOfficialExamFilters();
 }
@@ -143,7 +132,6 @@ function startFilteredOfficialExam() {
   const filters={
     blockId:Number(document.getElementById('official-filter-block').value)||null,
     themeId:Number(document.getElementById('official-filter-theme').value)||null,
-    sectionId:Number(document.getElementById('official-filter-section').value)||null
   };
   startOfficialExam(document.getElementById('official-filter-model').value,filters);
 }
@@ -172,7 +160,7 @@ async function startOfficialExam(model, filters = null) {
     const bBy=Object.fromEntries(BLOCKS.map(b=>[b.id,b]));
     ordered=ordered.filter(item=>{
       const q=questionIdsById[item.pregunta_id],ap=q&&aBy[q.apartado_id],theme=ap&&tBy[ap.tema_id];
-      return !!q&&!!ap&&(!filters||(!filters.blockId||theme?.bloque_id===filters.blockId)&&(!filters.themeId||ap.tema_id===filters.themeId)&&(!filters.sectionId||ap.id===filters.sectionId));
+      return !!q&&!!ap&&(!filters||(!filters.blockId||theme?.bloque_id===filters.blockId)&&(!filters.themeId||ap.tema_id===filters.themeId));
     });
     if(!ordered.length)throw new Error('No hay preguntas oficiales de '+year+' para los filtros seleccionados.');
     const filteredQuestionIds=[...new Set(ordered.map(x=>x.pregunta_id))];
