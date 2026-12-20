@@ -32,7 +32,7 @@ async function loadOfficialExamFilters() {
     block.innerHTML='<option value="">Todos los bloques</option>'+BLOCKS.map(b=>'<option value="'+b.id+'">'+b.nombre+'</option>').join('');
     const theme=document.getElementById('official-filter-theme');
     theme.innerHTML='<option value="">Todos los temas</option>';if(!OFFICIAL_EXAM_EVENTS_READY) {
-      block.addEventListener('change',()=>{theme.value='';updateOfficialThemeOptions();});document.getElementById('official-filter-year').addEventListener('change',async()=>{
+      block.addEventListener('change',()=>{theme.value='';updateOfficialThemeOptions();});theme.addEventListener('change',updateOfficialFilterSummary);document.getElementById('official-filter-year').addEventListener('change',async()=>{
         OFFICIAL_EXAM_YEAR=Number(document.getElementById('official-filter-year').value)||2025;
         document.getElementById('official-filter-block').value='';
         document.getElementById('official-filter-theme').value='';OFFICIAL_EXAM_FILTERS_READY=false;
