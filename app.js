@@ -6,6 +6,30 @@
     const SUPABASE_KEY = 'sb_publishable_giN9FmbfO4-PJj-VhoZQCg_sgk_0KW2';
     const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    // Header navigation helpers: used by every desktop/mobile header button.
+    function toggleMobileMenu() {
+      const nav = document.getElementById('header-status');
+      const toggle = document.getElementById('mobile-menu-toggle');
+      if (!nav || !toggle) return;
+      if (nav.classList.contains('mobile-nav-open')) {
+        closeMobileMenu();
+      } else {
+        nav.classList.add('mobile-nav-open');
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.setAttribute('aria-label', 'Cerrar menú');
+      }
+    }
+
+    function closeMobileMenu() {
+      const nav = document.getElementById('header-status');
+      const toggle = document.getElementById('mobile-menu-toggle');
+      if (nav) nav.classList.remove('mobile-nav-open');
+      if (toggle) {
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Abrir menú');
+      }
+    }
+
     let BLOCKS = [];
     let THEMES = [];
     let CURRENT_THEME = null;
