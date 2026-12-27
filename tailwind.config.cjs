@@ -7,7 +7,8 @@ module.exports = {
     './commands.js',
     './relational-study.js',
     './relational-definitions.js',
-    './protocols.js'
+    './protocols.js',
+    './subnetting.js'
   ],
   theme: {
     extend: {
