@@ -1,8 +1,8 @@
 /* Entrenamiento especial de subnetting IPv4 · reutiliza el motor común de tests y su historial. */
 (function(){
 'use strict';
-const GROUPS=['Bits y prefijos','Máscaras y CIDR','Hosts y rangos','Casos prácticos'];
-const COUNTS={'Bits y prefijos':9,'Máscaras y CIDR':4,'Hosts y rangos':7,'Casos prácticos':5};
+const GROUPS=['Bits y prefijos','Máscaras y CIDR','Hosts y rangos','Casos prácticos','Pesos binarios'];
+const COUNTS={'Bits y prefijos':9,'Máscaras y CIDR':4,'Hosts y rangos':7,'Casos prácticos':5,'Pesos binarios':15};
 let activeFamily='Todas',mode='study',questionCount='all';
 const $=id=>document.getElementById(id);
 function setSubnettingMode(next){
@@ -12,7 +12,7 @@ function setSubnettingMode(next){
  if(st)st.className=mode==='study'?'px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white':'px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700';
  if(ex)ex.className=mode==='exam'?'px-4 py-2 rounded-lg text-xs font-bold bg-indigo-700 text-white':'px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700';
 }
-function totalSelected(){return activeFamily==='Todas'?25:COUNTS[activeFamily]||0}
+function totalSelected(){return activeFamily==='Todas'?40:COUNTS[activeFamily]||0}
 function updateCount(){
  const total=totalSelected(),selected=questionCount==='all'?total:Math.min(total,Number(questionCount)||total);
  const el=$('subnetting-count');
