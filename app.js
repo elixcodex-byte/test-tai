@@ -53,6 +53,7 @@
       document.getElementById('view-latest').classList.remove('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
+      document.getElementById('view-subnetting')?.classList.add('hidden');
       document.getElementById('btn-home-nav').classList.remove('hidden');
       document.getElementById('btn-commands-nav').classList.remove('hidden');
       const blockSelect = document.getElementById('latest-block');
@@ -320,12 +321,14 @@
       const panel = document.getElementById('special-linux-panel');
       const relationalPanel = document.getElementById('special-relational-panel');
       const protocolsPanel = document.getElementById('special-protocols-panel');
+      const subnettingPanel = document.getElementById('special-subnetting-panel');
       const isLinuxTopic = Number(TEMA_ID) === 14;
       const isRelationalTopic = Number(TEMA_ID) === 16;
       const isProtocolsTopic = Number(TEMA_ID) === 1;
       if (panel) panel.classList.toggle('hidden', !isLinuxTopic);
       if (relationalPanel) relationalPanel.classList.toggle('hidden', !isRelationalTopic);
       if (protocolsPanel) protocolsPanel.classList.toggle('hidden', !isProtocolsTopic);
+      if (subnettingPanel) subnettingPanel.classList.toggle('hidden', !isProtocolsTopic);
       setSpecialTrainingMode(state.mode || 'exam');
       if (!isLinuxTopic || !panel) return;
       const keyCount = QUESTION_BANK.filter(q => q.category === 'clave').length;
@@ -422,7 +425,7 @@
         const { data, error: qErr } = await sb.from('preguntas').select('id,apartado_id,enunciado,explicacion,categoria_test,anulada,codigo_examen')
           .in('apartado_id', apIds).eq('activa', true);
         if (qErr) throw new Error('Error cargando preguntas: ' + qErr.message);
-        qRows = (data || []).filter(q => !['especial_protocolos','especial_supuesto'].includes(q.categoria_test));
+        qRows = (data || []).filter(q => !['especial_protocolos','especial_subnetting','especial_supuesto'].includes(q.categoria_test));
       }
 
       const qIds = qRows.map(q => q.id);
@@ -927,6 +930,7 @@
       document.getElementById('view-errors').classList.remove('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
+      document.getElementById('view-subnetting')?.classList.add('hidden');
       document.getElementById('errors-theme-name').textContent = 'Todos los temas';
       ERROR_BLOCK_FILTER = 'all';
       ERROR_THEME_FILTER = 'all';
@@ -1547,7 +1551,9 @@
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
+      document.getElementById('view-subnetting')?.classList.add('hidden');
       document.getElementById('view-protocols').classList.add('hidden');
+      document.getElementById('view-subnetting')?.classList.add('hidden');
       document.getElementById('view-exams').classList.add('hidden');
       document.getElementById('view-supuestos').classList.add('hidden');
       document.getElementById('view-quiz').classList.remove('hidden');
@@ -2009,7 +2015,9 @@
       document.getElementById('view-latest').classList.add('hidden');
       document.getElementById('view-commands').classList.add('hidden');
       document.getElementById('view-relational-study').classList.add('hidden');
+      document.getElementById('view-subnetting')?.classList.add('hidden');
       document.getElementById('view-protocols').classList.add('hidden');
+      document.getElementById('view-subnetting')?.classList.add('hidden');
       document.getElementById('view-agenda').classList.add('hidden');
       document.getElementById('view-supuestos').classList.add('hidden');
       document.getElementById('view-setup').classList.remove('hidden');
