@@ -208,6 +208,11 @@
         <button type="button" onclick="openProtocolsView()" class="px-4 py-2.5 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-sm font-bold">Abrir entrenamiento de protocolos</button>
       </section>
 
+      <section id="special-subnetting-panel" class="hidden bg-white rounded-2xl shadow-sm border border-violet-200 p-5 sm:p-6 space-y-3">
+        <div><span class="inline-flex items-center px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 border border-violet-100 text-xs font-bold">Herramienta de estudio · Bloque IV</span><h2 class="text-lg font-extrabold text-slate-900 mt-2">Subnetting y direccionamiento IPv4</h2><p class="text-sm text-slate-600 mt-1">Practica el cálculo rápido de subredes, bits prestados, prefijos CIDR, máscaras, hosts, direcciones de red, broadcast y rangos.</p></div>
+        <button type="button" onclick="openSubnettingView()" class="px-4 py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold">Abrir entrenamiento de subnetting</button>
+      </section>
+
       <!-- Configuration Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
@@ -533,6 +538,33 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
           <div><p id="protocols-count" class="text-xs text-slate-500">26 elementos · 52 preguntas</p><p id="protocols-start-status" class="text-xs text-rose-600 mt-1 hidden"></p></div>
           <button type="button" onclick="startProtocolsQuiz()" id="protocols-start-button" class="px-5 py-3 rounded-xl bg-cyan-700 hover:bg-cyan-800 text-white text-sm font-bold">Comenzar entrenamiento</button>
+        </div>
+      </div>
+    </section>
+
+<!-- ==================== VIEW SUBNETTING: IPv4 SUBNETTING TRAINING ==================== -->
+    <section id="view-subnetting" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div><span class="inline-flex items-center px-3 py-1 rounded-full bg-violet-50 text-violet-800 text-xs font-bold border border-violet-100">Bloque IV · Tema 7 · Nivel de Red IPv4</span><h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">Subnetting y direccionamiento IPv4</h1><p class="text-sm text-slate-600 mt-2">Entrena el cálculo de subredes y hosts con preguntas tipo TAI. Aprende a resolverlas de forma mecánica, sin desarrollar operaciones innecesarias.</p></div>
+          <button type="button" onclick="resetToSetup()" class="shrink-0 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">← Volver al tema</button>
+        </div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+          <div class="text-sm font-bold text-slate-900">Modalidad</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="subnetting-mode-study" onclick="setSubnettingMode('study')" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">Modo estudio</button>
+            <button type="button" id="subnetting-mode-exam" onclick="setSubnettingMode('exam')" class="px-4 py-2 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700">Modo examen</button>
+          </div>
+          <p class="text-xs text-slate-500">Estudio: corrección y explicación inmediata. Examen: corrección al finalizar con la penalización habitual.</p>
+        </div>
+        <div><h2 class="text-sm font-bold text-slate-900 mb-2">Categorías de práctica</h2><div id="subnetting-category-list" class="flex flex-wrap gap-2"></div></div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+          <h2 class="text-sm font-bold text-slate-900">Número de preguntas</h2>
+          <div id="subnetting-count-options" class="grid grid-cols-4 gap-2"></div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <div><p id="subnetting-count" class="text-xs text-slate-500">25 preguntas disponibles</p><p id="subnetting-start-status" class="text-xs text-rose-600 mt-1 hidden"></p></div>
+          <button type="button" onclick="startSubnettingQuiz()" id="subnetting-start-button" class="px-5 py-3 rounded-xl bg-violet-700 hover:bg-violet-800 text-white text-sm font-bold">Comenzar entrenamiento</button>
         </div>
       </div>
     </section>
@@ -1062,7 +1094,7 @@
   </footer>
 
   <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
-  <script src="./app.js?v=6"></script>
+  <script src="./app.js?v=7"></script>
 <script src="./exams.js?v=6"></script>
 
 </div>
@@ -1071,5 +1103,6 @@
 <script src="./relational-study.js?v=2"></script>
 <script src="./relational-definitions.js?v=3"></script>
 <script src="./protocols.js?v=2"></script>
+<script src="./subnetting.js?v=1"></script>
 </body>
 </html>
