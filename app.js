@@ -155,7 +155,7 @@
         const blockFilter = document.getElementById('latest-block').value;
         const themeFilter = document.getElementById('latest-theme').value;
         let filtered = allRows.filter(q => {
-          if (['especial_protocolos','especial_relational_definitions','especial_supuesto'].includes(q.categoria_test)) return false;
+          if (['especial_protocolos','especial_subnetting','especial_relational_definitions','especial_supuesto'].includes(q.categoria_test)) return false;
           const ap = apById[q.apartado_id], theme = ap ? themeById[ap.tema_id] : null;
           return !!theme && (themeFilter === 'all' || String(theme.id) === themeFilter) && (blockFilter === 'all' || String(theme.bloque_id) === blockFilter);
         });
